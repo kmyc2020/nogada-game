@@ -1,4 +1,5 @@
 /** 맛보기: 무리 싸움(M9-97). 주소 `?try=horde`, 뒤의 방은 `?try=horde.2`~`?try=horde.4` */
+import { withHow } from '../howText';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -47,6 +48,7 @@ export function TryHorde({ data, fieldId }: { data: GameData; fieldId?: string |
     const at = ROOMS.find((r) => `${r + 1}` === (fieldId ?? '').split('.')[1]);
     return make(at ?? 0);
   });
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<HordeResult | null>(null);
   useEffect(
     () =>
@@ -55,6 +57,7 @@ export function TryHorde({ data, fieldId }: { data: GameData; fieldId?: string |
   );
   const go = (from: Room, only = false) => {
     setEnd(null);
+    setFirst(false);
     setPlan(make(from, only));
   };
   const home = () => location.assign(location.pathname);
@@ -64,7 +67,7 @@ export function TryHorde({ data, fieldId }: { data: GameData; fieldId?: string |
         key={plan.seed}
         scene={(s) => s.hordeMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'horde', first)}
         title={t.title}
         help={t.help}
         fluid

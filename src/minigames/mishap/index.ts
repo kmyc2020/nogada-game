@@ -443,7 +443,6 @@ export function createMishapScene(
           fx.word({ x: n >= HITS ? HULL.x : h.x, y: h.y }, L(`hit${n}`), 26 + n * 6, '#ffd43b', 46);
           if (n === 1 && !alone) {
             hint('dog');
-            if (s.bite === 'ready') ctx.teach?.('dog', controls.spot('pet'));
           }
           break;
         }

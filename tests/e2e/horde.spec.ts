@@ -33,7 +33,7 @@ async function chase(page: Page, s: Seen, to: { x: number; y: number }) {
 
 test('칼로 날려 첫 방을 비우고 돌을 때려 힘을 고르면 둘째 방이 열린다', async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto('./?test=1&try=horde');
+  await page.goto('./?test=1&how=0&try=horde');
   await expect.poll(async () => (await look(page))?.stage ?? null).toBe('fight');
   await expect(async () => {
     const s = (await look(page))!;
@@ -55,9 +55,9 @@ test('칼로 날려 첫 방을 비우고 돌을 때려 힘을 고르면 둘째 �
 });
 
 test('펫 단추로 재주를 부르고, 끝 화면에서 방 하나만 다시 연다', async ({ page }) => {
-  await page.goto('./?test=1&try=horde.4');
+  await page.goto('./?test=1&how=0&try=horde.4');
   await expect.poll(async () => (await look(page))?.mobs.some((m) => m.kind === 'boss')).toBe(true);
-  await page.goto('./?test=1&try=horde.3');
+  await page.goto('./?test=1&how=0&try=horde.3');
   await expect.poll(async () => (await look(page))?.pets.every((p) => p.ready)).toBe(true);
   await page.keyboard.press('KeyF');
   await expect.poll(async () => (await look(page))?.pets.every((p) => !p.ready)).toBe(true);

@@ -16,7 +16,7 @@ const look = (page: Page) =>
   ) as Promise<Seen | null>;
 
 test('넉살이 우기면 아니거든으로 되받는다', async ({ page }) => {
-  await page.goto('./?test=1&try=brag.2');
+  await page.goto('./?test=1&how=0&try=brag.2');
   await expect
     .poll(async () => (await look(page))?.up?.id ?? null, { timeout: 25_000 })
     .not.toBeNull();
@@ -33,7 +33,7 @@ test('넉살이 우기면 아니거든으로 되받는다', async ({ page }) => 
 });
 
 test('장부에 적으면 적은 대로 멧돼지가 온다', async ({ page }) => {
-  await page.goto('./?test=1&try=brag.4');
+  await page.goto('./?test=1&how=0&try=brag.4');
   await expect
     .poll(async () => (await look(page))?.stage ?? null, { timeout: 20_000 })
     .toBe('pick');

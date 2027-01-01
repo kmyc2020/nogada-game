@@ -6,6 +6,7 @@
  * 미니게임은 입력 장치 종류를 모른다: 마우스·터치·펜·키보드는 추상 입력(InputFrame)으로 바뀐다.
  */
 
+import type { Taught } from './lesson';
 import type { Action } from '../../core/actions';
 
 /** 논리 해상도(9:16). 판정·물리는 이 좌표계로 계산해 화면 크기와 무관하게 같다. */
@@ -145,6 +146,8 @@ export interface Scene<Result> {
 export interface MinigameOptions {
   onReport?(action: Action): ReportReply;
   labels?: Readonly<Record<string, string>>;
+  /** 이미 편 설명(lesson.ts) */
+  taught?: Taught;
   /** 화면이 숨겨지면 자동 일시정지(기본 true) */
   autoPause?: boolean;
 }
@@ -154,6 +157,9 @@ export interface MinigameHandle<Result> {
   readonly finished: boolean;
   /** 판이 흐른 시간(ms, 일시정지 제외). 플레이 기록용 */
   readonly elapsedMs: number;
+  /** 처음에 편 설명이 있으면 다시 볼 수 있다. 보면서 멈춤은 풀린다 */
+  readonly canReview: boolean;
+  review(): void;
   pause(): void;
   resume(): void;
   /** 판을 지금 끝낸다. result를 주면 그 성과로(테스트 훅), 없으면 지금까지의 성과로 */

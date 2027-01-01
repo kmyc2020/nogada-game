@@ -86,14 +86,13 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
     const alone = kit.mates.length === 0 && { 'tip.saved': t.aloneSaved };
     const labels = { ...text.labels, ...alone };
     // 큰 빙어는 고비 둘을 이어서 하니 설명도 다 깐다
-    const some =
-      site === 'smelt' ? [''] : [`${how}.${room}`, ...(room === 2 ? AT[site].words.how : [])];
+    const some = [site === 'smelt' ? '' : `${how}.${room}`];
     setPlay({
       site,
       room,
       kit,
       seed: newSeed(),
-      labels: riverTold(state, room, site) ? labels : withOne(labels, how, some),
+      labels: withOne(labels, how, some, !riverTold(state, room, site)),
     });
     game.dispatch({ type: 'river/start', site, room });
   };

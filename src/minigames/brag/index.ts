@@ -213,6 +213,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
     const list = pickFive(STALL_SAYS, day, seen, rng) as Say<Day | null>[];
     talk = startTalk<Day | null>(list, day, 8000, 2500);
     hint('six');
+    ctx.teach?.('claim');
   }
   function startClimb() {
     enter('climb');
@@ -227,6 +228,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
     const list = pickFive(SHOE_SAYS, null, seen, rng) as Say<Day | null>[];
     talk = startTalk<Day | null>(list, null, 5500, 3000);
     hint('run');
+    ctx.teach?.('chase');
   }
   const startPick = () => {
     enter('pick');
@@ -235,7 +237,10 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
   };
   const toShoe = () => show(SOLGIT, 'shoe.open', startClimb);
   const toBoast = () => show(DALLE, 'boast.open', startPick, 'boast.egg');
-  if (plan.from === 1) hint('lift');
+  if (plan.from === 1) {
+    hint('lift');
+    ctx.teach?.('day');
+  }
   if (plan.from === 2) show(NEOKSAL, 'day2.open', startAgain);
   if (plan.from === 3) toShoe();
   if (plan.from === 4) toBoast();
@@ -655,6 +660,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
     cheer = 0;
     enter('boar');
     if (wrote.count > 1) hint('boar');
+    ctx.teach?.('boar');
   }
 
   // ── 그리기 ────────────────────────────────────────────

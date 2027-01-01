@@ -32,7 +32,6 @@ export const caveText = {
   done: '박쥐가 뻗었어요',
   only: '방 하나만 다시',
   words: {
-    how: ['stuck', 'cry'] as readonly string[],
     intro: '안에서 무언가 튕기는 소리가 나요. 통, 통, 통.',
     friend: '박쥐가 처마에 매달려 자고 있어요. 다가가면 한쪽 눈만 떠요.',
     sub: '제 메아리와 다투고 있어요',

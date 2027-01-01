@@ -89,7 +89,7 @@ test('층을 비우면 구멍이 열리고, 힘을 골라 다음 층으로 내�
 });
 
 test('금딱지 굴: 처음부터 열린 구멍으로 그냥 내려갈 수 있다', async ({ page }) => {
-  await page.goto('/?try=abyss.den.gold&test=1');
+  await page.goto('/?try=abyss.den.gold&test=1&how=0');
   await expect.poll(() => page.evaluate(() => !!window.__nogadaTest)).toBe(true);
   // 깊은 층에서 시작하니 힘부터 고른다
   while ((await run(page))!.picks > 0) {

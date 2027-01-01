@@ -56,7 +56,7 @@ function runScene<Result>(
     for (const cb of finishListeners) cb(value);
   };
 
-  const lessons = new Lessons(opts.labels ?? {});
+  const lessons = new Lessons(opts.labels ?? {}, opts.taught);
   lessons.touch = matchMedia('(pointer: coarse)').matches;
 
   const scene = create({
@@ -82,6 +82,7 @@ function runScene<Result>(
     pad?.reset();
   }
   ready = true;
+  lessons.teach('start', performance.now());
 
   const render = () => {
     stage.beginFrame();
@@ -174,7 +175,14 @@ function runScene<Result>(
     e.preventDefault();
     lessons.touch = false;
     if (lessons.open) {
-      if (key === 'action' && !e.repeat && lessons.next(performance.now())) calmHands();
+      const at = performance.now();
+      if (e.repeat) return;
+      if (
+        key === 'left'
+          ? lessons.back(at)
+          : (key === 'action' || key === 'right') && lessons.next(at)
+      )
+        calmHands();
       return;
     }
     if (padKey) pad?.keyDown(e.code);
@@ -226,6 +234,12 @@ function runScene<Result>(
     },
     get elapsedMs() {
       return stepper.simTime;
+    },
+    get canReview() {
+      return lessons.canReview;
+    },
+    review() {
+      if (lessons.review(performance.now())) setPaused(false);
     },
     pause: () => setPaused(true),
     resume: () => setPaused(false),

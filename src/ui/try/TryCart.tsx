@@ -1,4 +1,5 @@
 /** 맛보기: 수레 길(M9-84). 주소 `?try=cart`, 둘째·셋째 길부터는 `?try=cart.2`·`?try=cart.3` */
+import { withHow } from '../howText';
 import { useEffect, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -28,6 +29,7 @@ export function TryCart({ data, fieldId }: { data: GameData; fieldId?: string | 
   });
   const part = Number((fieldId ?? '').split('.')[1]);
   const [plan, setPlan] = useState(() => make(part === 2 || part === 3 ? part : 1));
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<CartResult | null>(null);
   useEffect(
     () =>
@@ -37,6 +39,7 @@ export function TryCart({ data, fieldId }: { data: GameData; fieldId?: string | 
   const home = () => location.assign(location.pathname);
   const again = (from: 1 | 3) => {
     setEnd(null);
+    setFirst(false);
     setPlan(make(from));
   };
   if (!end)
@@ -45,7 +48,7 @@ export function TryCart({ data, fieldId }: { data: GameData; fieldId?: string | 
         key={plan.seed}
         scene={(s) => s.cartMinigame}
         plan={plan}
-        labels={labels}
+        labels={withHow(labels, 'cart', first)}
         title={t.title}
         help={t.help}
         noFinish

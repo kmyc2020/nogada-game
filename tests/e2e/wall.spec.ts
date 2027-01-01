@@ -12,7 +12,7 @@ const look = (page: Page) =>
   ) as Promise<Seen | null>;
 
 test('어깨를 대면 돌쇠가 올라타고, 기우는 쪽으로 걸어 첫 줄을 딴다', async ({ page }) => {
-  await page.goto('./?test=1&try=wall');
+  await page.goto('./?test=1&how=0&try=wall');
   await expect.poll(async () => (await look(page))?.part).toBe('ride');
   // 말은 눌러서 넘기고, 고르기에서는 어깨를 댄다
   await expect
@@ -48,9 +48,9 @@ test('어깨를 대면 돌쇠가 올라타고, 기우는 쪽으로 걸어 첫 �
 });
 
 test('골목과 장독은 바로 열리고, 끝나면 딴 줄과 한 번 더가 나온다', async ({ page }) => {
-  await page.goto('./?test=1&try=wall.3');
+  await page.goto('./?test=1&how=0&try=wall.3');
   await expect.poll(async () => (await look(page))?.part).toBe('yard');
-  await page.goto('./?test=1&try=wall.2');
+  await page.goto('./?test=1&how=0&try=wall.2');
   await expect.poll(async () => (await look(page))?.part).toBe('alley');
   await page.evaluate(() =>
     window.__nogadaTest!.minigame.finish({ ms: 200_000, got: 6, left: 4, most: 21 }),

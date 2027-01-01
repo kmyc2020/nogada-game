@@ -263,17 +263,8 @@ export function createBellyScene(
 
   function lessons() {
     if (s.t < 500) return;
-    ctx.teach?.('slam');
-    if (s.puffs === 1 && s.t - s.puffAt > 900) ctx.teach?.('again');
-    if (s.room > 0) {
-      ctx.teach?.('bone');
-      if (s.room === 1 && s.kit && s.turns && !s.turn && !s.kit.under) ctx.teach?.('kit');
-      const [g] = ROOMS[s.room].gills;
-      if (g && !s.turn && Math.cos(s.down - g.at) > 0.99) ctx.teach?.('gill');
-    }
-    // 매달린 놈이 많고 쏟을 것이 모자랄 때
-    const loose = s.all.reduce((n, o) => n + (o.grip ? 0 : o.w), 0);
-    if (loose < ROOMS[s.room].need && !s.turn && s.t > 2500) ctx.teach?.('swat');
+    ctx.teach?.(s.room > 0 ? 'bone' : 'slam');
+    if (s.room === 1 && s.kit && s.turns && !s.turn && !s.kit.under) ctx.teach?.('kit');
   }
 
   function update(dt: number, input: InputFrame, at: number) {

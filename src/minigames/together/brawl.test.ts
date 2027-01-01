@@ -10,8 +10,6 @@ import {
   type BrawlInput,
 } from './brawl';
 
-import { LESSONS, startDrill, stepDrill } from './drill';
-
 const DT = 1000 / 60;
 const STILL: BrawlInput = { move: { x: 0, y: 0 }, cursor: null, hit: false, roll: false };
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -98,53 +96,5 @@ describe('달래와 씨름꾼 쫓아내기', () => {
     for (let i = 0; i < 90; i++) stepBrawl(s, STILL, DT, rng);
     expect(foe.mode).toBe('dizzy');
     expect(s.over).toBe(false);
-  });
-});
-
-describe('싸움 앞의 연습', () => {
-  const run = (
-    hand: (s: Brawl, name: string, n: number) => Partial<BrawlInput>,
-    w = 340,
-    h = 400,
-  ) => {
-    const d = startDrill(w, h);
-    const rng = createRng('drill');
-    let n = 0;
-    for (; !d.over && n < 60 * 120; n++)
-      stepDrill(d, stepBrawl(d.s, { ...STILL, ...hand(d.s, LESSONS[d.step]!, n) }, DT, rng));
-    return { d, sec: n / 60 };
-  };
-  it('시킨 대로 하면 다섯 가지를 다 배우고, 다치지 않는다', () => {
-    for (const [w, h] of [
-      [340, 400],
-      [560, 300],
-    ] as const) {
-      const { d, sec } = run(
-        (s, name, n) => {
-          if (name === 'belly') return { move: { x: 0, y: -1 } };
-          const side = s.w / 2 - s.me.x;
-          if (name === 'stuck' && Math.abs(side) > 40)
-            return { move: { x: Math.sign(side), y: 0 } };
-          return clumsy(true)(s, n);
-        },
-        w,
-        h,
-      );
-      expect(d.over).toBe(true);
-      expect(d.s.falls).toBe(0);
-      expect(sec).toBeLessThan(60);
-    }
-  });
-  it('아무것도 안 하면 재촉하지 않고 첫째에서 기다린다', () => {
-    const { d } = run(() => ({}));
-    expect(d.step).toBe(0);
-    expect(d.s.falls).toBe(0);
-  });
-  it('되돌아온 놈과 배치기는 내가 할 때까지 멈춰 있다', () => {
-    const { d } = run((s, name, n) =>
-      name === 'belly' || s.foes.some((f) => f.mode === 'back') ? {} : clumsy(true)(s, n),
-    );
-    expect(LESSONS[d.step]).toBe('rally');
-    expect(d.s.falls).toBe(0);
   });
 });

@@ -49,7 +49,6 @@ export const iceText = {
     open: (next: string) => `이겼어요! 다음은 ${next}`,
     full: '창고가 가득 찼어요. 비우고 다시 이기면 받을 수 있어요.',
     words: {
-      how: [] as readonly string[],
       intro: '얼음판 위에 꼬물이들이 우글거려요. 판째 엎어 물에 쏟아요.',
       friend: '곰이 구멍 앞에 앉아 낚싯줄만 들여다보고 있어요.',
       sub: '구멍을 옮겨 다니며 낚싯대를 휘둘러요',

@@ -41,7 +41,6 @@ export function createBoarScene(kit: Kit, rng: Rng): Part {
         kit.stop(90);
         kit.jolt(10);
         fx.ring('heavy');
-        kit.teach('ride');
         return;
       case 'slap':
         hitAt = s.t;

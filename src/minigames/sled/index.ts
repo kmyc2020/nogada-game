@@ -199,8 +199,6 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
   }
   function slide(dt: number, input: InputFrame) {
     ctx.teach?.('steer');
-    const ramp = RAMPS[r.ramps];
-    if (ramp !== undefined && ramp - r.y < 230) ctx.teach?.('jump', controls.spot('dash'));
     const { x, y } = me();
     const digging = r.digUntil > 0;
     if (jump && r.y > EDGE - LAST * 1.6) huggedAt = r.t;

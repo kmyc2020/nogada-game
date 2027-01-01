@@ -448,9 +448,6 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
     const f = frameOf(view);
     const s = stone(chosen);
     ctx.teach?.('pull', { x: f.ox + s.x * f.k, y: f.oy + s.y * f.k, r: s.r * f.k + 10 });
-    if (!before || leftOf(board, 0) >= leftOf(before, 0)) return;
-    const b = buttons().find((o) => o.id === 'undo');
-    if (b) ctx.teach?.('undo', { x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 + 6 });
   }
 
   deal();

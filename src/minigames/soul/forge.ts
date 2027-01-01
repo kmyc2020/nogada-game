@@ -113,11 +113,10 @@ export function createForgeScene(
   const say = (key: string, who: 'moru' | 'soul' = 'moru', ms = 1700) =>
     (word = { text: label(key), who, until: now + ms });
   const onView = (p: { x: number; y: number }) => ({ x: at0().x + p.x, y: at0().y + p.y });
-  const hint = (key: string, ms = 2500, at?: { x: number; y: number }) => {
+  const hint = (key: string, ms = 2500) => {
     if (told.has(key)) return;
     told.add(key);
     tip = { text: label(key), until: now + ms };
-    ctx.teach?.(key.replace('Key', ''), at && { ...onView(at), r: 44 });
   };
   const turn = (next: typeof mode) => {
     mode = next;
@@ -160,7 +159,7 @@ export function createForgeScene(
         fx.ring('crack', 2);
         fx.wave(lure, 74, '#ffe066', 9);
         fx.burst(e, '#ffd43b', 12, 250, 7, true);
-        hint('tip.hit', 2500, s.soul);
+        hint('tip.hit');
         break;
       case 'lash':
         fx.ring('throw', 5);
@@ -204,11 +203,11 @@ export function createForgeScene(
         break;
       case 'pan':
         fx.ring('great');
-        hint('tip.lift', 6000, s.soul);
+        hint('tip.lift', 6000);
         break;
       case 'lift':
         fx.ring('grab');
-        hint('tip.anvil', 5000, FORGE.anvil);
+        hint('tip.anvil', 5000);
         break;
       case 'door':
         bumpAt = now;

@@ -229,7 +229,6 @@ export function createRidgeScene(
         break;
       case 'warn':
         fx.ring('swing', -9);
-        ctx.teach?.('wind');
         break;
       case 'gust':
         fx.ring('roar', -4);
@@ -304,9 +303,7 @@ export function createRidgeScene(
       if (now - since > THROUGH_MS) next();
       return;
     }
-    ctx.teach?.('roll');
-    if (s.room < 2 && s.r > 42) ctx.teach?.('gate');
-    if (s.room === 2) ctx.teach?.('giant');
+    ctx.teach?.(s.room === 2 ? 'giant' : 'roll');
     const way = steer(input);
     steering = Math.hypot(way.x, way.y) > 0.15;
     look += (Math.max(-1, Math.min(1, s.vx / 150)) - look) * 0.12;

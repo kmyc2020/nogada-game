@@ -111,7 +111,7 @@ export function createEatScene(plan: EatPlan, ctx: SceneContext<EatResult>): Sce
     if (told.has(key)) return;
     told.add(key);
     tip = { text: label(`tip.${key}`), until: now + TIP_MS };
-    ctx.teach?.(key, key === 'roll' ? controls.spot('dash') : undefined);
+    ctx.teach?.(key);
   };
   const result = (): EatResult => ({
     ms: Math.round(now),

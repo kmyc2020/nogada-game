@@ -11,15 +11,13 @@ import { Controls } from '../duel/controls';
 import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import { box, words, write } from '../fair/frame';
-import { drawPoint, drawTeach } from '../fair/teach';
+import { words } from '../fair/frame';
 import { createFx } from '../horde/fx';
 import { drawDallae, drawFoe, drawGuests, drawHearts, drawLine, drawRoom, drawRush } from './art';
-import { LESSONS, startDrill, stepDrill, type Drill } from './drill';
 import {
   BRAWL,
   doorOf,
-  pushesOf,
+  PUSHES,
   startBrawl,
   stepBrawl,
   WAVES,
@@ -68,15 +66,9 @@ export function createBrawlScene(
   controls.only = ['attack', 'dash'];
   let view: StageView = { width: 360, height: 640 };
   controls.touch = matchMedia('(pointer: coarse)').matches;
-  /** 싸움 앞의 연습. 설명 글이 있을 때(처음 할 때)만 */
-  let drill: Drill | null = ctx.labels['how.tap'] ? startDrill(TALL.w, TALL.h) : null;
-  let s: Brawl = drill?.s ?? startBrawl(TALL.w, TALL.h, plan.from);
+  const s: Brawl = startBrawl(TALL.w, TALL.h, plan.from);
   let now = 0;
-  let phase: 'hello' | 'drill' | 'open' | 'play' | 'close' = drill
-    ? 'hello'
-    : plan.from
-      ? 'play'
-      : 'open';
+  let phase: 'open' | 'play' | 'close' = plan.from ? 'play' : 'open';
   let line = 0;
   let lineAt = -1;
   let frozen = 0;
@@ -105,7 +97,7 @@ export function createBrawlScene(
     (say = { who, text: L(`say.${key}`), from: now + wait, until: now + wait + ms });
 
   // ── 자리 ──────────────────────────────────────
-  const live = () => phase === 'play' || phase === 'drill';
+  const live = () => phase === 'play';
   const tall = () => view.height > view.width;
   /** 화면을 돌리면 방의 모양도 바뀐다. 있던 자리는 비율대로 */
   function fit() {
@@ -119,8 +111,7 @@ export function createBrawlScene(
     [s.w, s.h] = [w, h];
   }
   const frame = () => {
-    // 연습에서는 설명 종이 밑으로 방을 내린다
-    const top = drill ? (tall() ? 156 : 88) : tall() ? 104 : 58;
+    const top = tall() ? 104 : 58;
     const z = tall()
       ? Math.min(view.width / 356, 1.25)
       : Math.min((view.height - top - 46) / s.h, (view.width - 20) / s.w);
@@ -200,7 +191,7 @@ export function createBrawlScene(
           jolt(240, 26);
           fx.ring('blast', -4);
           fx.burst(at, '#b98a57', 34, 420, 10);
-        } else if (!drill) speak('dallae', s.wave ? 'again' : 'first', 1700);
+        } else speak('dallae', s.wave ? 'again' : 'first', 1700);
         break;
       }
       case 'stuck':
@@ -257,51 +248,17 @@ export function createBrawlScene(
         say = null;
     }
   }
-  /** 연습을 끝내거나 건너뛰고 진짜로 */
-  function begin() {
-    drill = null;
-    s = startBrawl(s.w, s.h, plan.from);
-    hole = false;
-    say = null;
-    frozen = 0;
-    fx.clear();
-    phase = plan.from ? 'play' : 'open';
-    fx.ring('bell');
-  }
-  const skipAt = () => ({ x: view.width - 100, y: 6, w: 92, h: 44 });
-  function learn(input: InputFrame): boolean {
-    const hit = (b: { x: number; y: number; w: number; h: number }) =>
-      (input.pad?.pressed ?? []).some(
-        (p) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h,
-      );
-    if (hit(skipAt())) {
-      begin();
-      return false;
-    }
-    // 첫 장은 아무 데나 눌러도 넘어간다
-    return (input.pad?.pressed.length ?? 0) > 0;
-  }
-
   function update(dt: number, input: InputFrame, at: number) {
     if (done) return;
     now = at;
     fx.tick(now);
     fit();
     controls.place(view.width, view.height);
-    controls.stickless = phase !== 'play' && phase !== 'drill';
+    controls.stickless = phase !== 'play';
     controls.read(input, { bomb: false, pet: false, aim: true }, now);
-    const ok = drill ? learn(input) : false;
     if (now < frozen) return;
     const c = controls.take();
-    if (phase === 'hello') {
-      if (now > 600 && (ok || (c.attackPressed && !input.pad?.pressed.length))) {
-        phase = 'drill';
-        fx.ring('tap');
-      }
-      return;
-    }
-    if (phase !== 'play' && phase !== 'drill')
-      return talkOn(c.attackPressed || c.dash || controls.started);
+    if (phase !== 'play') return talkOn(c.attackPressed || c.dash || controls.started);
     const evs = stepBrawl(
       s,
       {
@@ -314,17 +271,6 @@ export function createBrawlScene(
       rng,
     );
     for (const e of evs) hear(e);
-    if (!drill) return;
-    hole = false;
-    const step = stepDrill(drill, evs);
-    if (step === 'done') {
-      fx.ring('good', 4);
-      fx.word({ x: view.width / 2, y: view.height * 0.62 }, L('well'), 34, '#8ce99a', 0);
-    } else if (step === 'next') {
-      say = null;
-      fx.ring('tap', drill.step * 2);
-      if (LESSONS[drill.step] !== 'send') fx.cloud(seen(s.foes[0]!), 30);
-    } else if (step === 'over') begin();
   }
   function talkOn(skip: boolean) {
     const lines = phase === 'open' ? OPEN : CLOSE;
@@ -374,7 +320,6 @@ export function createBrawlScene(
       g.fillRect(0, 0, v.width, v.height);
     }
     talk(g);
-    if (phase === 'hello' || phase === 'drill') board(g);
     if (phase === 'play') hud(g);
   }
   function put(g: Ctx, p: Point, draw: () => void) {
@@ -512,74 +457,10 @@ export function createBrawlScene(
       : who === 'me'
         ? above(s.me, 58)
         : seen({ x: s.w / 2, y: 34 });
-  /** 설명 종이. 시킨 것을 할 때까지 남는다 */
-  function board(g: Ctx) {
-    const mid = view.width / 2;
-    const w = Math.min(460, view.width - 20);
-    const skip = skipAt();
-    if (phase === 'hello' || !drill) {
-      g.fillStyle = 'rgba(24,16,8,0.6)';
-      g.fillRect(0, 0, view.width, view.height);
-      const top = Math.max(58, view.height * 0.5 - 146);
-      const y = top + 16 + drawTeach(g, L('how.hello'), { x: mid, y: top, w, gap: 8 });
-      box(g, mid - 86, y, 172, 54, '#4fae5a', '#2f7a3a', 14);
-      write(g, L('go'), mid, y + 27, 20, '#ffffff');
-    } else {
-      const name = LESSONS[drill.step]!;
-      const text = (!controls.touch && ctx.labels[`how.${name}.pc`]) || L(`how.${name}`);
-      drawTeach(g, text, { x: mid, y: tall() ? 54 : 6, w, step: [drill.step, LESSONS.length] });
-      const left = tall() ? mid : (view.width - w) / 4;
-      write(g, L('drill', { n: drill.step + 1, of: LESSONS.length }), left, 28, 18, '#ffe066');
-      buttons(g);
-      if (drill.doneAt === null) pointAt(g, name);
-    }
-    box(g, skip.x, skip.y, skip.w, skip.h, 'rgba(255,246,224,0.92)', '#8a6a4a', 12);
-    write(g, L('skip'), skip.x + skip.w / 2, skip.y + skip.h / 2, 15, '#3b2a1e');
-  }
-  /** 지금 가야 하거나 눌러야 할 곳을 콕콕 찍는다 */
-  function pointAt(g: Ctx, name: (typeof LESSONS)[number]) {
-    const foe = s.foes[0];
-    if (!foe) return;
-    const near = Math.hypot(foe.x - s.me.x, foe.y - s.me.y) < BRAWL.reach + foe.r;
-    /** 누를 단추는 테두리가 번쩍인다. 화살표는 구르기를 가린다 */
-    const press = () => {
-      const b = controls.spot('attack');
-      const k = calm ? 0.5 : 0.5 + Math.sin(now / 130) * 0.5;
-      g.strokeStyle = '#ffd43b';
-      g.lineWidth = 6;
-      g.beginPath();
-      g.arc(b.x, b.y, b.r - 2 + k * 6, 0, Math.PI * 2);
-      g.stroke();
-      return null;
-    };
-    let at: Point | null = null;
-    if (name === 'belly') {
-      if (foe.mode !== 'wind') return;
-      // 비킬 자리
-      const f = frame();
-      const safe = { x: Math.min(s.me.x, s.w - 80), y: foe.y - 74 };
-      const p = seen(safe);
-      g.strokeStyle = '#8ce99a';
-      g.lineWidth = 4;
-      g.setLineDash([8, 7]);
-      g.beginPath();
-      g.ellipse(p.x, p.y, 28 * f.z, 15 * f.z, 0, 0, Math.PI * 2);
-      g.stroke();
-      g.setLineDash([]);
-      at = above(safe, 12);
-    } else if (s.slow) at = press();
-    else if (foe.mode === 'stuck')
-      at = Math.hypot(foe.x - s.me.x, foe.y - s.me.y) < 130 ? press() : seen({ x: s.w / 2, y: 90 });
-    else if (foe.mode === 'dizzy')
-      at = !near ? above(foe, 74) : s.line?.to === 'dallae' ? press() : above(s.dallae, 66);
-    else if (foe.mode === 'walk') at = near ? press() : above(foe, 66);
-    if (at) drawPoint(g, at.x, at.y, now);
-  }
   function talk(g: Ctx) {
-    if (phase === 'hello') return;
     const room = {
       x: 0,
-      y: phase === 'play' ? 46 : phase === 'drill' ? 140 : 8,
+      y: phase === 'play' ? 46 : 8,
       w: view.width,
       h: view.height - 60,
     };
@@ -610,7 +491,7 @@ export function createBrawlScene(
     const plug = s.foes.find((f) => f.mode === 'stuck');
     const big = s.foes.find((f) => f.mode !== 'out' && f.passes + f.left > 0 && f.who !== 'small');
     const text = plug
-      ? L('push', { n: s.pushes, of: pushesOf(s) })
+      ? L('push', { n: s.pushes, of: PUSHES })
       : big
         ? big.left
           ? L('rally', { n: big.left })
@@ -636,7 +517,6 @@ export function createBrawlScene(
       ...result(),
       phase,
       h: view.height,
-      step: drill ? LESSONS[drill.step] : null,
       t: s.t,
       wave: s.wave,
       slow: s.slow,

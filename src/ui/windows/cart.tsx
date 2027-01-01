@@ -1,5 +1,6 @@
 /** 수레 터(M9-84): 갈 곳과 수레를 고르고 창고의 물건을 싣고 떠난다. 닿으면 판 돈이 들어온다 */
 import { useMemo, useState } from 'preact/hooks';
+import { withOnce } from '../howText';
 import { seasonOf } from '../../core/calendar';
 import {
   CART_MARKET,
@@ -290,7 +291,7 @@ export function CartWindow({ state, data }: WindowProps) {
           key={playing.plan.seed}
           scene={(s) => s.cartMinigame}
           plan={playing.plan}
-          labels={labels}
+          labels={withOnce(labels, 'cart')}
           title={cartText.title}
           help={cartText.help}
           onFinish={finish}

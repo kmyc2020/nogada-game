@@ -1,5 +1,5 @@
 /** 끌려가는 배 첫 판(M9-83)의 글 */
-import { common, how } from './howText';
+import { withOnce } from './howText';
 
 const labels: Record<string, string> = {
   pull: '당겨!',
@@ -44,14 +44,12 @@ const byWho: Record<string, string> = {
   'say.pier.brother': '형님이 보고 웃겠구먼.',
 };
 
-const { 'how.fish': _f, 'how.fish.pc': _p, ...lessons } = how.mishap;
 /** 나루 낚시의 글에 얹는 것. 끌려가는 판의 글은 앞에 `m.`을 붙이고, 설명에는 함께 다니는 펫을 부른다 */
 export const mishapLabels: Readonly<Record<string, string>> = Object.fromEntries([
   ...Object.entries({ ...labels, ...byWho }).map(([k, v]) => [`m.${k}`, v]),
-  ...Object.entries({ ...common, ...lessons }).map(([k, v]) => [
-    k,
-    v.replace('강아지를', '함께 온 펫을'),
-  ]),
+  ...Object.entries(withOnce({}, 'mishap'))
+    .filter(([k]) => !k.startsWith('how.fish'))
+    .map(([k, v]) => [k, v.replace('강아지를', '함께 온 펫을')]),
 ]);
 
 export const mishapText = {

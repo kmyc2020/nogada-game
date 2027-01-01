@@ -1,5 +1,6 @@
 /** 넉살의 사건(M9-111): 좌판을 들고 튀는 그날, 이틀 뒤 저녁의 할머니 장부 첫 장. 규칙은 core/folk */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { withOnce } from '../howText';
 import { FIRST_PAGE, STALL_TALE } from '../../core/folk';
 import { seedToString } from '../../core/rng';
 import { folkData } from '../../data/folk';
@@ -82,7 +83,7 @@ export function BragCall({ onClose, again }: { onClose(): void; again?: boolean 
         key={plan.seed}
         scene={(s) => s.bragMinigame}
         plan={plan}
-        labels={bragText.labels}
+        labels={withOnce(bragText.labels, 'brag')}
         title={start.page ? t.wall : t.stall}
         help={bragText.help}
         fluid

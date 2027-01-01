@@ -1,4 +1,5 @@
 /** 맛보기: 우기는 잔치(M9-110). 주소 `?try=brag`, 넉살이 우기는 데부터 `brag.2`, 솔깃 `brag.3`, 내 허풍 `brag.4` */
+import { withHow } from '../howText';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -37,6 +38,7 @@ export function TryBrag({ data, fieldId }: { data: GameData; fieldId?: string | 
     const at = Number((fieldId ?? '').split('.')[1]);
     return { seed: seed(), from: at === 2 || at === 3 || at === 4 ? at : 1, seen: [] };
   });
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<BragResult | null>(null);
   useEffect(
     () =>
@@ -45,6 +47,7 @@ export function TryBrag({ data, fieldId }: { data: GameData; fieldId?: string | 
   );
   const home = () => location.assign(location.pathname);
   const go = (from: BragPlan['from']) => {
+    setFirst(false);
     setPlan({ seed: seed(), from, seen: end?.seen ?? [] });
     setEnd(null);
   };
@@ -54,7 +57,7 @@ export function TryBrag({ data, fieldId }: { data: GameData; fieldId?: string | 
         key={plan.seed}
         scene={(s) => s.bragMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'brag', first)}
         title={t.title}
         help={t.help}
         fluid

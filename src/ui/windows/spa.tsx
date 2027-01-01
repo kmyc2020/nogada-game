@@ -63,7 +63,9 @@ export function SpaWindow({ state, data }: WindowProps) {
                   },
                   labels: {
                     ...labels,
-                    ...(firstPick ? { 'how.pull': '', 'how.undo': '' } : {}),
+                    ...(firstPick && state.stats['flick.played']
+                      ? { 'how.pull': '', 'how.pull.pc': '' }
+                      : {}),
                     next: ft.next,
                     rematch: first ? '' : item ? ft.daily(data.itemById[item]!.name) : ft.received,
                   },

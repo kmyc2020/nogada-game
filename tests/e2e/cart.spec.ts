@@ -14,7 +14,7 @@ const look = (page: Page) =>
   ) as Promise<Seen | null>;
 
 test('보따리를 눌러 싣고 끌면 수레가 따라오고, 결과와 다시가 나온다', async ({ page }) => {
-  await page.goto('./?test=1&try=cart');
+  await page.goto('./?test=1&how=0&try=cart');
   await expect.poll(async () => (await look(page))?.mode).toBe('load');
   // 판은 가로 360으로 그린다
   const canvas = page.locator('canvas');

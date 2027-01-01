@@ -1,4 +1,4 @@
-/** 처음 하는 놀이의 설명(engine/lesson.ts): 판이 멈추고, 알겠어요를 누르면 이어지고, 다시 하면 안 나온다 */
+/** 처음 하는 놀이의 설명(engine/lesson.ts): 판이 멈추고, 넘겨 보고, 멈춤 창에서 다시 본다 */
 import { expect, test, type Page } from '@playwright/test';
 
 interface Seen {
@@ -25,7 +25,21 @@ test('설명이 떠 있는 동안 판이 멈추고, 넘기면 다음 고비에�
     .toBe('drag');
   await page.keyboard.up('Space');
   await page.waitForTimeout(800);
+  // 두 장이다: 다음, 이전, 다음, 알겠어요
+  for (const key of ['Space', 'ArrowLeft', 'Space']) {
+    await page.keyboard.press(key);
+    expect((await look(page))!.teaching).toBe('drag');
+    await page.waitForTimeout(300);
+  }
   await page.keyboard.press('Space');
   await expect.poll(async () => (await look(page))!.teaching ?? null).toBeNull();
   expect((await look(page))!.phase).toBe('drag');
+  await page.getByTestId('play-pause').click();
+  await page.getByTestId('play-how').click();
+  await expect.poll(async () => (await look(page))!.teaching ?? null).toBe('drag');
+});
+
+test('놀이를 열자마자 설명이 먼저 나온다', async ({ page }) => {
+  await page.goto('./?test=1&try=together');
+  await expect.poll(async () => (await look(page))?.teaching ?? null).toBe('start');
 });

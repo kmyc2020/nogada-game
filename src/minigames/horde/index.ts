@@ -1532,6 +1532,10 @@ export function createHordeScene(
   function talk() {
     if (stage !== 'fight') return;
     const since = now - openedAt;
+    if (since > 300) {
+      if (h.yard) ctx.teach?.(room === 0 ? `soul.0.${h.soul!.id}` : 'soul.1');
+      else if (ice) ctx.teach?.(plan.smelt ? 'smelt.0' : `${plan.cave ? 'cave' : 'ice'}.${room}`);
+    }
     if (h.yard) {
       const { tusk, tongue, scale } = h.yard.uses;
       if (since > 1500 && tusk + tongue + scale === 0)

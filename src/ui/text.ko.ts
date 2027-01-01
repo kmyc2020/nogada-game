@@ -336,6 +336,7 @@ export const text = {
     pausedBody: '화면을 벗어나면 자동으로 멈춥니다. 남은 시간은 그대로입니다.',
     pausedField: '숲에서는 서두르지 않아도 됩니다. 닫고 나가도 하던 나들이가 이어집니다.',
     resume: '계속하기',
+    review: '설명 다시 보기',
     finishNow: '지금 끝내기',
     stageLabel: '미니게임 화면',
   },

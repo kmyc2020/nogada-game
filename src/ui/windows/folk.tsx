@@ -1,5 +1,6 @@
 /** 마을 사람이 나를 부를 때의 창(M9-91): 다가갈지 고르고, 판을 하고, 가져온 것을 본다. 규칙은 core/folk */
 import { useState } from 'preact/hooks';
+import { withOnce } from '../howText';
 import { folkCall, stallCalls } from '../../core/folk';
 import { FOLK_GOAL } from '../../world/happening';
 import { neighborGoal } from '../../world/scene';
@@ -46,7 +47,7 @@ export function FolkWindow({ onClose }: { onClose(): void }) {
         key={plan.seed}
         scene={(s) => s.wallMinigame}
         plan={plan}
-        labels={wallText.labels}
+        labels={withOnce(wallText.labels, 'wall')}
         title={wallText.title}
         help={wallText.help}
         onFinish={(r: WallResult) => {

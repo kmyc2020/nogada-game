@@ -5,6 +5,7 @@ import type { Action } from '../../core/actions';
 import { createStage } from '../../minigames/engine/stage';
 import type { MinigameHandle, MinigameModule, ReportReply } from '../../minigames/engine/types';
 import { setActiveMinigame } from '../testHooks';
+import { taughtOf } from '../taught';
 import { text } from '../text.ko';
 
 const t = text.minigame;
@@ -71,8 +72,13 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     const ground = GROUNDS[module.id.replace('job.', '')];
     if (ground) setOverPlace(ground);
     const stage = createStage(host, { fluid: initial.current.fluid ?? false });
+    const once = labels?.['how.once'];
+    const q = new URLSearchParams(location.search);
+    // 시험에서는 이 기기가 기억하는 설명을 `how=1`일 때만 편다
+    const quiet = q.get('how') === '0' || (once && q.get('test') === '1' && q.get('how') !== '1');
     const handle = module.mount(stage, plan, {
-      ...(labels && { labels }),
+      ...(labels && { labels: quiet ? { ...labels, 'how.quiet': '1' } : labels }),
+      ...(once && { taught: taughtOf(once) }),
       ...(initial.current.onReport && {
         onReport: (action: Action) => onReportRef.current!(action),
       }),
@@ -177,6 +183,19 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
               >
                 {t.resume}
               </button>
+              {handleRef.current?.canReview && (
+                <button
+                  type="button"
+                  class="button"
+                  onClick={() => {
+                    handleRef.current?.review();
+                    stageRef.current?.focus({ preventScroll: true });
+                  }}
+                  data-testid="play-how"
+                >
+                  {t.review}
+                </button>
+              )}
               {!props.noFinish && (
                 <button
                   type="button"

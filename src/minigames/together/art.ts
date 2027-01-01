@@ -204,7 +204,7 @@ export function drawDallae(
 export function drawFoe(g: Ctx, f: Foe, s: Brawl, now: number, calm: boolean): void {
   const { sash } = SKIN[f.who];
   // 연습 상대는 짚 인형
-  const body = s.drill ? '#e3c069' : SKIN[f.who].body;
+  const body = SKIN[f.who].body;
   const { r } = f;
   const air = f.mode === 'fly' || f.mode === 'back';
   const lift = air ? 26 : 0;
@@ -261,16 +261,6 @@ export function drawFoe(g: Ctx, f: Foe, s: Brawl, now: number, calm: boolean): v
     g.stroke();
     g.restore();
     return;
-  }
-  if (s.drill) {
-    g.strokeStyle = 'rgba(140,98,30,0.6)';
-    g.lineWidth = 2;
-    g.beginPath();
-    for (let i = -3; i <= 3; i++) {
-      g.moveTo(i * r * 0.24, -r * 0.55);
-      g.lineTo(i * r * 0.27, r * 0.45);
-    }
-    g.stroke();
   }
   oval(g, f.face * r * 0.2, r * 0.12, r * 0.6, r * 0.55, 'rgba(255,255,255,0.22)');
   disc(g, f.face * r * 0.2, r * 0.26, r * 0.07, '#9c6a48');

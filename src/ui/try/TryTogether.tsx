@@ -61,7 +61,7 @@ export function TryTogether({ data, fieldId }: { data: GameData; fieldId?: strin
               {name}
             </button>
           ))}
-          <button type="button" class="button" onClick={() => go(0, true)} data-testid="try-drill">
+          <button type="button" class="button" onClick={() => go(0, true)} data-testid="try-how">
             {t.again}
           </button>
           <button type="button" class="button" onClick={home} data-testid="try-back">

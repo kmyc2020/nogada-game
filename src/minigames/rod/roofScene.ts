@@ -95,7 +95,6 @@ export function createRoofScene(kit: Kit, rng: Rng): Part & { s: Roofs } {
         if (e.e.type === 'hooked' && c?.heft === 'even') {
           kit.arrows += 1;
           hits = 0;
-          kit.teach('swing');
         }
         if (e.e.type === 'arrived' && e.kind) got(e.kind);
         return;

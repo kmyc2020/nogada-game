@@ -60,6 +60,9 @@ export function createWallScene(plan: WallPlan, ctx: SceneContext<WallResult>): 
       now = at;
       kit.tick(at);
       part.update(dtMs, input);
+      // 목말은 돌쇠와 말을 나눈 뒤 올라탔을 때부터다
+      const seen = part.inspect();
+      if (seen.part !== 'ride' || seen.step === 'ride') ctx.teach?.(String(seen.part));
     },
     render(g: Ctx, view: StageView) {
       g.save();

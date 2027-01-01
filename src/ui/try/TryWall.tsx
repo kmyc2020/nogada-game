@@ -1,4 +1,5 @@
 /** 맛보기: 곶감 서리(M9-91). 주소 `?try=wall`, 뒷골목은 `?try=wall.2`, 장독은 `?try=wall.3` */
+import { withHow } from '../howText';
 import { useEffect, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -17,6 +18,7 @@ export function TryWall({ data, fieldId }: { data: GameData; fieldId?: string | 
     const at = Number((fieldId ?? '').split('.')[1]);
     return { seed: seed(), from: at === 1 || at === 2 || at === 3 ? at : 0 };
   });
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<WallResult | null>(null);
   useEffect(
     () =>
@@ -25,6 +27,7 @@ export function TryWall({ data, fieldId }: { data: GameData; fieldId?: string | 
   );
   const go = (from: WallPlan['from']) => {
     setEnd(null);
+    setFirst(false);
     setPlan({ seed: seed(), from });
   };
   const home = () => location.assign(location.pathname);
@@ -34,7 +37,7 @@ export function TryWall({ data, fieldId }: { data: GameData; fieldId?: string | 
         key={plan.seed}
         scene={(s) => s.wallMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'wall', first)}
         title={t.title}
         help={t.help}
         noFinish

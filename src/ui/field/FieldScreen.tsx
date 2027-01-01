@@ -74,7 +74,7 @@ import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
 import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
 import { hordeFloor } from '../../core/abyssHorde';
 import { maskText } from '../maskText';
-import { withHow } from '../howText';
+import { withHow, withOnce } from '../howText';
 import { seedToString } from '../../core/rng';
 import type { HordePlan } from '../../minigames/horde';
 import { hordeText } from '../hordeText';
@@ -633,7 +633,7 @@ export function FieldScreen(props: {
           plan={horde}
           title={sceneTitle}
           help={hordeText.deepHelp}
-          labels={hordeText.deep}
+          labels={withOnce(hordeText.deep, 'horde')}
           fluid
           noFinish
           hold={open !== null || v.picks > 0 || props.covered}

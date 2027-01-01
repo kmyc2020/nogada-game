@@ -26,7 +26,6 @@ export const smeltText = {
   labels,
   done: '…꿀꺽.',
   words: {
-    how: [] as readonly string[],
     intro: '',
     friend: '',
     sub: '강 밑이 환해요. 큰 것이 돌아다녀요',

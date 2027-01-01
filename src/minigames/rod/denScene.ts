@@ -43,7 +43,6 @@ export function createDenScene(kit: Kit, rng: Rng): Part {
         if (e.e.type === 'hooked' && e.e.c.heft === 'even') {
           kit.arrows += 1;
           hits = 0;
-          kit.teach('swing');
         }
         return;
       case 'stir':
