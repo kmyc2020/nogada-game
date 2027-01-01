@@ -31,22 +31,7 @@ const box = (g: Ctx, x: number, y: number, w: number, h: number, color: string, 
   g.fill();
 };
 
-/** 바닥과 벽. hole: 문에 사람 모양 구멍이 났나 */
-export function drawRoom(g: Ctx, s: Brawl, now: number, hole: boolean): void {
-  const { w, h } = s;
-  const mid = w / 2;
-  box(g, -8, -52, w + 16, h + 60, '#5b3f26', 10);
-  box(g, 0, 0, w, h, '#b98a57');
-  g.strokeStyle = 'rgba(90,58,28,0.3)';
-  g.lineWidth = 2;
-  for (let y = 34; y < h; y += 34) {
-    g.beginPath();
-    g.moveTo(0, y);
-    g.lineTo(w, y);
-    g.stroke();
-  }
-  for (let y = 0, i = 0; y < h; y += 34, i++)
-    for (let x = (i % 2) * 60 + 40; x < w; x += 120) box(g, x, y, 2, 34, 'rgba(90,58,28,0.25)');
+function drawMess(g: Ctx, w: number, h: number): void {
   // 엎어진 그릇과 쏟아진 술
   for (const [x, y, k] of [
     [0.32, 0.74, 1],
@@ -69,6 +54,31 @@ export function drawRoom(g: Ctx, s: Brawl, now: number, hole: boolean): void {
     oval(g, w * x + 6, h * y + 5, 8, 17, INK);
     oval(g, w * x + 7, h * y + 5, 6.5, 15, '#a9794a');
   }
+}
+
+/** 바닥과 벽. hole: 문에 사람 모양 구멍이 났나, clean: 어질러지지 않았나 */
+export function drawRoom(
+  g: Ctx,
+  s: { w: number; h: number },
+  now: number,
+  hole: boolean,
+  clean = false,
+): void {
+  const { w, h } = s;
+  const mid = w / 2;
+  box(g, -8, -52, w + 16, h + 60, '#5b3f26', 10);
+  box(g, 0, 0, w, h, '#b98a57');
+  g.strokeStyle = 'rgba(90,58,28,0.3)';
+  g.lineWidth = 2;
+  for (let y = 34; y < h; y += 34) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(w, y);
+    g.stroke();
+  }
+  for (let y = 0, i = 0; y < h; y += 34, i++)
+    for (let x = (i % 2) * 60 + 40; x < w; x += 120) box(g, x, y, 2, 34, 'rgba(90,58,28,0.25)');
+  if (!clean) drawMess(g, w, h);
   // 뒷벽
   box(g, 0, -46, w, 52, '#e2c493');
   box(g, 0, 2, w, 6, '#7d5a38');
@@ -108,7 +118,7 @@ export function drawRoom(g: Ctx, s: Brawl, now: number, hole: boolean): void {
     glow.addColorStop(0, `rgba(255,212,120,${0.4 + Math.sin(now / 240 + x) * 0.04})`);
     glow.addColorStop(1, 'rgba(255,212,120,0)');
     g.fillStyle = glow;
-    g.fillRect(x - 120, 0, 240, 130);
+    g.fillRect(Math.max(0, x - 120), 0, Math.min(w, x + 120) - Math.max(0, x - 120), 130);
     box(g, x - 8, -30, 16, 20, '#ffb347', 5);
     box(g, x - 9, -32, 18, 4, INK, 2);
   }
@@ -142,7 +152,7 @@ export function drawGuests(g: Ctx, s: Brawl, now: number, joy: number): void {
   });
 }
 
-function ladle(g: Ctx, turn: number): void {
+export function ladle(g: Ctx, turn: number): void {
   g.save();
   g.rotate(turn);
   for (const [wide, color] of [

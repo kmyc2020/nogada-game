@@ -42,6 +42,8 @@ export { lanternMinigame } from './together/lanternScene';
 export { fireMinigame } from './together/fireScene';
 export { chairMinigame } from './together/chairScene';
 export { saltMinigame } from './together/saltScene';
+export { tuskMinigame } from './together/tuskScene';
+export { toastMinigame } from './together/toastScene';
 export { ridgeMinigame } from './ridge';
 export { bragMinigame } from './brag';
 export { priceMinigame } from './rival/priceScene';
