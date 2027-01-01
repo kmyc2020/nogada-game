@@ -42,6 +42,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   rod: () => import('./TryRod').then((m) => m.TryRod),
   self: () => import('./TrySelf').then((m) => m.TrySelf),
   sled: () => import('./TrySled').then((m) => m.TrySled),
+  lantern: () => import('./TryLantern').then((m) => m.TryLantern),
   fire: () => import('./TryFire').then((m) => m.TryFire),
   chair: () => import('./TryChair').then((m) => m.TryChair),
   salt: () => import('./TrySalt').then((m) => m.TrySalt),

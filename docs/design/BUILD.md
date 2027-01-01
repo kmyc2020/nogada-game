@@ -46,6 +46,7 @@
 | `ridge` 눈보라 능선 | M9-64a | [`jobs/ridge.md`](jobs/ridge.md) | ice 통과 | ICE 4.3 |
 | `ice.belly` 큰 빙어의 뱃속 | M9-62d | [`jobs/belly.md`](jobs/belly.md) | ridge 통과. **게임에 넣음** v1.75.0 | ICE 4.4 |
 | `together` 씨름꾼 쫓아내기 | M9-76a | [`jobs/brawl.md`](jobs/brawl.md) | 없음 | START 4 |
+| `lantern` 업혀 내려오는 밤 | M9-76d | [`jobs/lantern.md`](jobs/lantern.md) | 없음 | START 4 |
 | `brag` 우기기 | M9-110 | [`jobs/brag.md`](jobs/brag.md) | wall 통과가 좋다 | END 2.6 |
 | `self` 사람의 진화 | M9-87 | [`jobs/self.md`](jobs/self.md) | 없음(끝 맛보기 `self.top`은 `self` 통과 뒤) | SELF 7 |
 
