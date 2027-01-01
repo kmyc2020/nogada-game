@@ -168,12 +168,15 @@ export type Action =
   | { type: 'field/go'; to: string; big?: BigLoad }
   /** 숲의 주인(M9-98)과 있었던 일: 처음 봤다 / 이만큼 다쳤다(0~1) / 받혔다 / 이 단계로 마주쳤다 */
   | { type: 'field/lord'; hurt?: number; gored?: true; rank?: number }
-  | { type: 'field/fight'; foe: number; result: FightResult }
-  | { type: 'field/door'; door: string; result: FightResult }
+  /** big = 산삼을 지고 있었다. 지면 보따리에 함께 남는다 */
+  | { type: 'field/fight'; foe: number; result: FightResult; big?: BigLoad }
+  | { type: 'field/door'; door: string; result: FightResult; big?: BigLoad }
   | { type: 'field/pick'; node: number }
+  /** 쓰러진 자리에 두고 온 보따리를 되찾는다(M9-76d) */
+  | { type: 'field/bundle'; no: number }
   | { type: 'field/meet'; itemId: string }
   /** 길에서 만난 일에서 하나를 고른다. 너구리와 싸웠으면 그 결과도 */
-  | { type: 'field/road'; choice: string; result?: FightResult }
+  | { type: 'field/road'; choice: string; result?: FightResult; big?: BigLoad }
   | { type: 'field/rest' }
   | { type: 'field/eat' }
   | { type: 'field/light'; door: string }

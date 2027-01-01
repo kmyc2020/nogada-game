@@ -8,10 +8,19 @@ import { togetherData, type EveId } from '../../data/together';
 import { isCalm } from '../../gfx/comfort';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
+import { BundleMaps } from '../components/CharcoalMap';
 import { Dialog } from '../components/Dialog';
 import { eveText as t } from '../eveText';
 import { withOnce } from '../howText';
-import { brawlText, chairText, fireText, saltText } from '../togetherText';
+import {
+  brawlText,
+  bundleText,
+  chairText,
+  fireText,
+  lanternText,
+  lanternWords,
+  saltText,
+} from '../togetherText';
 import { useSay, type WindowProps } from '../village/kit';
 import { drawInnRoom, H, W, type Room } from './innRoom';
 import { FavorNeeds } from './neighbor';
@@ -157,19 +166,34 @@ export function EvePanel({ state, data }: WindowProps) {
   const { say, rejected } = useSay();
   const [play, setPlay] = useState<{ n: number; id: EveId; from: number } | null>(null);
   const [end, setEnd] = useState<End | null>(null);
+  const [lantern, setLantern] = useState(false);
   // 여는 동안 시계가 가지 않으니 말은 상태가 바뀔 때만 다시 고른다
   const [line, setLine] = useState(() => dallaeSays(state, data));
   useEffect(() => setLine(dallaeSays(state, data)), [state.together, state.clock.hour]);
 
   const next = nextEve(state, data);
   const done = togetherData.eves.filter((e) => isEveDone(state, e.id));
-  if (!next && !done.length) return null;
+  const { bundles } = state.fields;
+  const carried = state.together.carried > 0;
+  if (!next && !done.length && !carried) return null;
   const busy = !!state.jobs.active;
   const start = (id: EveId, from = 0) => {
     setEnd(null);
     setPlay({ n: (play?.n ?? 0) + 1, id, from });
   };
 
+  if (lantern)
+    return (
+      <ScenePlayer
+        scene={(s) => s.lanternMinigame}
+        plan={{ empty: bundles.length === 0 }}
+        labels={withOnce(lanternWords(isClose(state)), 'lantern')}
+        title={lanternText.title}
+        help={lanternText.help}
+        fluid
+        onFinish={() => setLantern(false)}
+      />
+    );
   if (play && !end)
     return (
       <EveScene
@@ -200,6 +224,7 @@ export function EvePanel({ state, data }: WindowProps) {
           apron: isEveDone(state, 'salt'),
           chairs: isEveDone(state, 'chair'),
           hole: isEveDone(state, 'brawl'),
+          map: bundles.length ? 'marked' : carried ? 'plain' : 'none',
           night,
           guests: !night ? 0 : isEveDone(state, 'chair') ? 4 : isEveDone(state, 'fire') ? 2 : 0,
         }}
@@ -244,7 +269,13 @@ export function EvePanel({ state, data }: WindowProps) {
           </button>
         )}
         {hasBox(state) && <p class="muted small center">{t.box}</p>}
-        {done.length > 0 && (
+        {bundles.length > 0 && (
+          <details data-testid="wall-map">
+            <summary class="small">🎒 {bundleText.wall(bundles.length)}</summary>
+            <BundleMaps state={state} data={data} />
+          </details>
+        )}
+        {(done.length > 0 || carried) && (
           <details>
             <summary class="small">{t.again}</summary>
             <div class="button-row">
@@ -260,6 +291,17 @@ export function EvePanel({ state, data }: WindowProps) {
                   {t.emoji[id]} {t.names[id]}
                 </button>
               ))}
+              {carried && (
+                <button
+                  type="button"
+                  class="button"
+                  disabled={busy}
+                  onClick={() => setLantern(true)}
+                  data-testid="eve-again-lantern"
+                >
+                  🏮 {bundleText.again}
+                </button>
+              )}
             </div>
           </details>
         )}

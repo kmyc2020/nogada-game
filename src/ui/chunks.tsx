@@ -148,6 +148,13 @@ export function SummaryDialog(props: Parameters<Scenes['SummaryDialog']>[0]) {
   return <scenes.SummaryDialog {...props} />;
 }
 
+/** 쓰러진 날의 장면(M9-76d) */
+export function FellShow(props: Parameters<Scenes['FellShow']>[0]) {
+  const scenes = scenesChunk.use();
+  if (scenes === null || scenes === 'failed') return <ChunkWait failed={scenes === 'failed'} />;
+  return <scenes.FellShow {...props} />;
+}
+
 type FieldProps = Parameters<typeof import('./field/FieldScreen').FieldScreen>[0];
 
 /** 마을 밖 필드. 첫 화면 뒤에 받는다 */

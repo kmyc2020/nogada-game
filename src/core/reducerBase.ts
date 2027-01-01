@@ -35,7 +35,7 @@ import { changeReputation, reputationTier } from './reputation';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
 import { applyCare, moonGrow, pollinate } from './farm';
 import { isGreat, canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
-import { BOX, hasBox } from './together';
+import { BOX, hasBox, minutesToEvening } from './together';
 import { mendGear, mendTool, payRepair } from './repair';
 import { isCraftedItem, recordCraftSale } from './workshop';
 import { cargoVolume } from './region';
@@ -300,7 +300,7 @@ export function finishRound(
   // 직접 고치기는 만든 것이 없으니 하루 첫 판 덤을 쓰지 않는다
   if (!rewards.mend) draft.today.jobs[active.jobId] = (draft.today.jobs[active.jobId] ?? 0) + 1;
   const met = outing?.met ?? [];
-  // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
+  // 탐험에서 지면 쉬어야 한다. 숲에서 쓰러졌으면 그날 저녁에 깬다(M9-76d)
   // 보약이 있으면 털고 일어난다(이웃 쑥뜸, M8-01)
   const downed = rewards.trip?.lost && statValue(ctx.before, ctx.data, STAT.exploreTonic) <= 0;
   const hours = active.night ? 0 : downed ? hoursLeftOf(draft, ctx.data) : job.hours;
@@ -309,7 +309,7 @@ export function finishRound(
     // 이 판에서 터뜨린 화약은 허리춤에서도 준다
     const { out } = draft.fields;
     out!.bombs = packable(draft, ctx.data, { foods: [], bombs: out!.bombs }).bombs;
-  } else if (outing) spendMinutes(draft, ctx.data, downed ? minutesLeftOf(draft, ctx.data) : 0);
+  } else if (outing) spendMinutes(draft, ctx.data, downed ? minutesToEvening(draft) : 0);
   else {
     spendHours(draft, ctx.data, hours);
     // 필드에 다녀온 날은 한 시간이 안 되는 끝이 남아 있다

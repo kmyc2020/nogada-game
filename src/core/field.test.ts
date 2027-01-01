@@ -182,13 +182,13 @@ describe('한 일이 없는 나들이와 진 날', () => {
     expect(trailRecord(did, site.id).trips).toBe(1);
   });
 
-  it('분이 남은 시각에 져도 그날은 끝난다', () => {
+  it('분이 남은 시각에 져도 그날 저녁에 깬다', () => {
     const s = hiker();
     s.clock.minute = 30;
     const result = { outcome: 'lost' as const, hp: 0, ate: 0, bombs: 0 };
     const lost = run(s, enter(), { type: 'field/fight', foe: 0, result });
     expect(lost.fields.out).toBeNull();
-    expect(minutesLeftOf(lost, data)).toBe(0);
+    expect(lost.clock).toMatchObject({ day: 1, hour: 17, minute: 0 });
   });
 });
 
@@ -277,17 +277,82 @@ describe('싸움', () => {
     expect(no(r.state, { type: 'field/fight', foe: 0, result: won() })).toBe('nothing-here');
   });
 
-  it('지면 얻은 것을 들고 마을에서 쉬고 그날은 끝난다', () => {
-    const s = run(hiker(), enter(), { type: 'field/pick', node: 0 });
+  it('지면 얻은 것은 쓰러진 자리에 보따리로 남고 그날 저녁에 깬다', () => {
+    const s = run(hiker(), enter([RICE]), { type: 'field/pick', node: 0 });
     const result = { outcome: 'lost', hp: 0, ate: 0, bombs: 0 } as const;
     const r = act(s, { type: 'field/fight', foe: 0, result });
     expect(whereAt(r.state)).toBe(home);
-    expect(minutesLeftOf(r.state, data)).toBe(0);
+    expect(r.state.clock).toMatchObject({ day: 1, hour: 17, minute: 0 });
     const got = today(s).nodes[0]!;
-    expect(itemCount(r.state, got.itemId)).toBeGreaterThanOrEqual(got.qty);
+    expect(itemCount(r.state, got.itemId)).toBe(itemCount(s, got.itemId));
+    // 가져간 것은 잃지 않는다
+    expect(itemCount(r.state, RICE)).toBe(itemCount(s, RICE));
+    expect(r.state.player.money).toBe(s.player.money);
+    const spot = data.fieldById[bamboo.id]!.foes.spots[today(s).foes[0]!.at]!;
+    expect(r.state.fields.bundles).toEqual([
+      { no: 1, field: bamboo.id, at: [...spot], day: 1, bag: s.fields.out!.bag, haul: [] },
+    ]);
     expect(r.events.find((e) => e.type === 'job/completed')).toMatchObject({
+      items: [],
       trip: { lost: true },
     });
+    expect(r.events.find((e) => e.type === 'field/fell')).toMatchObject({
+      fieldId: bamboo.id,
+      left: true,
+      fetched: true,
+      first: true,
+    });
+    expect(r.state.together.carried).toBe(1);
+  });
+
+  it('빈손으로 쓰러지면 보따리가 없고, 또 쓰러지면 둘이 되고, 되찾으면 창고로 온다', () => {
+    const result = { outcome: 'lost', hp: 0, ate: 0, bombs: 0 } as const;
+    const fall: Action = { type: 'field/fight', foe: 0, result };
+    const pick: Action = { type: 'field/pick', node: 0 };
+    const empty = act(run(hiker(), enter()), fall);
+    expect(empty.state.fields.bundles).toEqual([]);
+    expect(empty.events.find((e) => e.type === 'field/fell')).toMatchObject({ left: false });
+    const sleep: Action = { type: 'day/sleep' };
+    let s = run(hiker(), enter(), pick, fall, sleep, enter(), pick, fall, sleep, sleep, sleep);
+    expect(s.fields.bundles.map((b) => b.no)).toEqual([1, 2]);
+    expect(no(s, { type: 'field/bundle', no: 1 })).toBe('not-in-field');
+    const want = s.fields.bundles[0]!.bag;
+    s = run(s, enter());
+    expect(no(s, { type: 'field/bundle', no: 9 })).toBe('nothing-here');
+    const back = act(s, { type: 'field/bundle', no: 1 });
+    expect(back.state.fields.out!.bag).toEqual(want);
+    expect(back.state.fields.bundles.map((b) => b.no)).toEqual([2]);
+    const done = run(back.state, go(home));
+    for (const [id, qty] of Object.entries(want))
+      expect(itemCount(done, id) - itemCount(s, id)).toBeGreaterThanOrEqual(qty);
+    // 둘째 보따리를 또 쓰러진 자리로 옮겨도 첫 업힌 날은 그대로다
+    expect(done.together.carried).toBe(1);
+  });
+
+  it('지고 있던 산삼은 약이 되어 보따리에 남고, 그 자리는 한동안 비어 있다', () => {
+    const s = run(hiker(), enter());
+    const owner = data.fieldById[bamboo.id]!.owner!;
+    const result = { outcome: 'lost', hp: 0, ate: 0, bombs: 0 } as const;
+    const r = act(s, {
+      type: 'field/fight',
+      foe: 0,
+      result,
+      big: { spots: [1], how: 'sell' },
+    });
+    expect(r.state.fields.bundles[0]!.bag).toEqual({ [owner.brew.item]: owner.brew.qty });
+    expect(r.state.fields.wild[bamboo.id]!.roots).toEqual([0, 1, 0]);
+    expect(r.state.player.money).toBe(s.player.money);
+  });
+
+  it('달래의 국에 다친 펫이 낫고, 쓰러진 펫은 그대로다', () => {
+    const s = structuredClone(run(hiker(), enter()));
+    addPet(s, data, 'pet.puppy', { exp: 0 }).hp = 0.4;
+    addPet(s, data, 'pet.puppy', { exp: 0 }).hp = 0;
+    const hps = s.pets.owned.slice(-2).map((p) => p.no);
+    const result = { outcome: 'lost', hp: 0, ate: 0, bombs: 0 } as const;
+    const r = act(s, { type: 'field/fight', foe: 0, result });
+    const hp = (n: number) => r.state.pets.owned.find((p) => p.no === n)!.hp;
+    expect(hps.map(hp)).toEqual([1, 0]);
   });
 
   it('말이 안 되는 결과는 받지 않는다', () => {

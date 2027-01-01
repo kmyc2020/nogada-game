@@ -1,6 +1,7 @@
 /** 필드 그림: 대나무, 두드릴 것, 모닥불, 싸움터 테두리 */
 import { ARENA } from '../../core/duel';
 import { shadow, type Ctx } from '../../gfx/figure';
+import { drawGlow } from '../../gfx/glow';
 import { noise } from '../../world/art';
 import { isCalm } from '../../gfx/comfort';
 import { disc, drawSnow, emojiAt, foeAt, textAt } from '../duel/draw';
@@ -686,6 +687,38 @@ export function drawHole(g: Ctx, x: number, y: number, now: number, open: boolea
       `rgba(200,180,255,${(0.9 * (1 - q)).toFixed(2)})`,
     );
   }
+}
+
+/** 쓰러진 자리에 남은 보따리(M9-76d). 들썩이며 은은히 빛난다 */
+export function drawBundle(g: Ctx, x: number, y: number, now: number): void {
+  drawGlow(g, x, y - 12, 34, '#ffd43b', now);
+  shadow(g, x, y + 4, 19);
+  const k = 1 + Math.sin(now / 420) * 0.03;
+  g.save();
+  g.translate(x, y + 4);
+  g.scale(1 / k, k);
+  g.strokeStyle = '#3b2a1e';
+  g.lineWidth = 3;
+  g.fillStyle = '#c2453a';
+  g.beginPath();
+  g.ellipse(0, -14, 20, 15, 0, 0, 7);
+  g.stroke();
+  g.fill();
+  for (const [px, py] of [
+    [-10, -18],
+    [1, -9],
+    [11, -17],
+    [-5, -24],
+  ] as const)
+    disc(g, px, py, 2.6, '#f6d9b8');
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(s * 9, -32, 10, 5.5, s * -0.5, 0, 7);
+    g.stroke();
+    g.fill();
+  }
+  disc(g, 0, -29, 5, '#9c2f27');
+  g.restore();
 }
 
 export function drawFire(g: Ctx, x: number, y: number, now: number, lit: boolean): void {

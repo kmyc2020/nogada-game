@@ -1,5 +1,6 @@
 /** 뒤에서 미리 받는 묶음: 노가다·탐험 판의 장면(M7-06) */
 export { JobGuideDialog } from '../ui/components/JobGuideDialog';
+export { FellShow } from '../ui/components/FellShow';
 export { FirstStart, FirstStory } from '../ui/components/FirstStory';
 export { MinigamePlayer } from '../ui/components/MinigamePlayer';
 export { SummaryDialog } from '../ui/components/RoundSummary';

@@ -271,7 +271,7 @@ import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
-import { BOX, eveFavor, eveNow, soupReady } from './together';
+import { BOX, eveFavor, eveNow, isFetched, soothe, soupReady } from './together';
 import { togetherData } from '../data/together';
 import { FIRST_PAGE, folkCall, STALL_TALE, stallCalls, WALL_TALE } from './folk';
 import { MADE_KINDS, markLost, markWon, rivalNow } from './rivals';
@@ -456,15 +456,39 @@ type Tail<F> = F extends (draft: GameState, data: GameData, ...rest: infer R) =>
   : never;
 
 /** 마을에 닿는다. 배낭을 창고에 풀고 나들이를 탐험 한 판으로 셈한다. 한 일이 없으면 판으로 치지 않는다 */
-function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean, big?: BigLoad): void {
-  const money = big ? haulBig(draft, ctx, big) : 0;
+function comeHome(
+  draft: GameState,
+  ctx: HandlerContext,
+  /** 쓰러졌으면 그 자리 */
+  fell: readonly [number, number] | null,
+  big?: BigLoad,
+): void {
+  const lost = fell !== null;
+  // 산삼을 지고 쓰러지면 뭉개져 약으로 쓸 수밖에 없다
+  const brewed = lost && big && { ...big, how: 'brew' as const };
+  const given = brewed
+    ? bigValid(ctx.before, outingOf(draft, ctx).field, brewed) && brewed
+    : !lost && big;
+  const money = given ? haulBig(draft, ctx, given) : 0;
   const { out, field } = outingOf(draft, ctx);
   const { data } = ctx;
   const list = (r: Record<string, number>) =>
     Object.entries(r).map(([itemId, qty]) => ({ itemId, qty }));
   const { bag, used, met, fights, minutes, won, rare, load, haul, wear } = current(out);
   draft.fields.out = null;
-  for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
+  // 쓰러지면 그 나들이에서 얻은 것만 보따리로 남는다. 가져간 것은 잃지 않는다
+  const left = lost && (Object.keys(bag).length > 0 || haul.length > 0);
+  const fieldId = out.abyss ? data.abyss.at : field.id;
+  if (left)
+    draft.fields.bundles.push({
+      no: Math.max(0, ...draft.fields.bundles.map((b) => b.no)) + 1,
+      field: fieldId,
+      at: [fell[0], fell[1]],
+      day: draft.clock.day,
+      bag,
+      haul,
+    });
+  else for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   for (const l of load) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   if (lost || fights > 0 || Object.keys(wear).length > 0)
     for (const toolId of settleWear(draft, wear)) ctx.emit({ type: 'gear/broke', toolId });
@@ -478,13 +502,13 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean, big?: Bi
     ctx,
     { jobId: data.jobs.explore.id, zoneId: siteId, day, hour },
     {
-      items: new Map(Object.entries(bag)),
+      items: new Map(lost ? [] : Object.entries(bag)),
       money,
       trip: {
         siteId,
         reached: known,
         won: !!won,
-        rare: rare && !!bag[data.trailById[siteId]!.rare],
+        rare: !lost && rare && !!bag[data.trailById[siteId]!.rare],
         lost,
       },
       ...(fights > 0 && { stats: { 'explore.fights': fights } }),
@@ -492,6 +516,14 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean, big?: Bi
     list(used),
     { hours: Math.round((minutes / 60) * 10) / 10, met, firstWin: !!won?.first },
   );
+  if (!lost) return;
+  // 쑥뜸을 받았으면 그 자리에서 털고 일어난다. 업힐 일이 없고 시간도 안 간다
+  const up = statValue(ctx.before, data, STAT.exploreTonic) > 0;
+  const fetched = !up && isFetched(draft);
+  const first = fetched && draft.together.carried === 0;
+  if (first) draft.together.carried = day;
+  const healed = fetched ? soothe(draft) : 0;
+  ctx.emit({ type: 'field/fell', fieldId, left, up, fetched, first, healed });
 }
 
 /** 산삼을 지고 마을에 들어섰다(M9-98). 약은 배낭에 담고, 넉살이 준 돈을 돌려준다 */
@@ -546,7 +578,8 @@ function fightDeep(
     scroll: false,
     ...(boss && { door: ABYSS_BOSS, rank: 'boss' as const }),
   });
-  if (!won) return comeHome(draft, ctx, true);
+  const [hx, hy] = data.abyss.hole;
+  if (!won) return comeHome(draft, ctx, [hx, hy + 62]);
   if (run.trial !== null) {
     run.trial += result.hits ?? 0;
     return passTrial(draft, ctx, run.floor, run.trial);
@@ -1571,11 +1604,11 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       return ctx.reject('depot-full');
     const units = load.reduce((n, l) => n + l.qty, 0);
     passMinutes(draft, data, crossMinOf(draft, data, to));
-    if (to === from) return comeHome(draft, ctx, false, big);
+    if (to === from) return comeHome(draft, ctx, null, big);
     // 옆 마을까지 걸어왔다(M8-08b). 얻은 것은 닿은 마을의 창고에 푼다
     const { minutes } = draft.fields.out!;
     arriveAt(draft, data, to);
-    comeHome(draft, ctx, false, big);
+    comeHome(draft, ctx, null, big);
     draft.stats['travel.trips'] = (draft.stats['travel.trips'] ?? 0) + 1;
     ctx.emit({
       type: 'travel/arrived',
@@ -1586,9 +1619,9 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       units,
     });
   },
-  'field/fight': (draft, { foe: index, result }, ctx) => {
+  'field/fight': (draft, { foe: index, result, big }, ctx) => {
     const { data } = ctx;
-    const { out, today, site } = outingOf(draft, ctx);
+    const { out, today, field, site } = outingOf(draft, ctx);
     if (out.abyss) return fightDeep(draft, ctx, index, result, false);
     const foe = today.foes[index];
     const room = foe && site.rooms.find((r) => r.id === foe.room);
@@ -1615,9 +1648,9 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       ...(room.odd && { rank: 'odd' as const }),
     });
     if (won) meetByFight(draft, ctx, room.foe);
-    if (outcome === 'lost') comeHome(draft, ctx, true);
+    if (outcome === 'lost') comeHome(draft, ctx, field.foes.spots[foe.at]!, big);
   },
-  'field/door': (draft, { door: doorId, result }, ctx) => {
+  'field/door': (draft, { door: doorId, result, big }, ctx) => {
     const { data, before } = ctx;
     const { out, field, site } = outingOf(draft, ctx);
     if (out.abyss) return fightDeep(draft, ctx, 0, result, true);
@@ -1696,7 +1729,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
         passMinutes(draft, data, data.fields.hunts.sky.againMin);
         out.hp = maxHpOf(draft, data);
         restPets(draft, data, true);
-      } else comeHome(draft, ctx, true);
+      } else comeHome(draft, ctx, [door.at[0], door.at[1] + 70], big);
     }
   },
   'field/pick': (draft, { node: index }, ctx) => {
@@ -1710,6 +1743,20 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     ];
     intoBag(draft, ctx.data, items);
     ctx.emit({ type: 'field/picked', items, rare: !!node.rare });
+  },
+  'field/bundle': (draft, { no }, ctx) => {
+    const { out, field } = outingOf(draft, ctx);
+    const found = draft.fields.bundles.find((b) => b.no === no);
+    if (!found || out.abyss || found.field !== field.id) return ctx.reject('nothing-here');
+    const { bag, haul } = current(found);
+    draft.fields.bundles = draft.fields.bundles.filter((b) => b.no !== no);
+    const items = Object.entries(bag).map(([itemId, qty]) => ({ itemId, qty }));
+    intoBag(draft, ctx.data, items);
+    out.haul.push(...haul);
+    ctx.emit({
+      type: 'field/bundle-found',
+      items: [...items, ...haul.map(({ itemId, qty }) => ({ itemId, qty }))],
+    });
   },
   'field/meet': (draft, { itemId }, ctx) => {
     const { data, before } = ctx;
@@ -1728,9 +1775,9 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     out.met.push({ petId: pet.id, friend });
     ctx.emit({ type: 'field/met', petId: pet.id, itemId, friend });
   },
-  'field/road': (draft, { choice, result }, ctx) => {
+  'field/road': (draft, { choice, result, big }, ctx) => {
     const { data } = ctx;
-    const { out } = outingOf(draft, ctx);
+    const { out, field } = outingOf(draft, ctx);
     const event = roadNow(draft, data);
     const picked = roadChoices(draft, data).find((c) => c.id === choice);
     if (!event || !picked) return ctx.reject('nothing-here');
@@ -1754,7 +1801,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
         items,
         scroll: false,
       });
-      if (!won) return comeHome(draft, ctx, true);
+      if (!won) return comeHome(draft, ctx, field.road!.at, big);
       out.fights += 1;
       intoBag(draft, data, items);
     } else {
@@ -1845,7 +1892,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (big && !bigValid(draft, field, big)) return ctx.reject('invalid-result');
     const { scroll } = ctx.data.fields.params;
     if (!eatFrom(draft, ctx.data)(scroll, 1)) return ctx.reject('not-enough-items');
-    comeHome(draft, ctx, false, big);
+    comeHome(draft, ctx, null, big);
   },
   'field/camp': (draft, _action, ctx) => {
     const { data } = ctx;
@@ -1867,7 +1914,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (big && !bigValid(draft, field, big)) return ctx.reject('invalid-result');
     const { lateHours } = data.fields.params;
     if (!isDusk(draft, data)) return ctx.reject('too-early');
-    comeHome(draft, ctx, false, big);
+    comeHome(draft, ctx, null, big);
     endDay(draft, ctx);
     spendHours(draft, data, lateHours);
   },
@@ -3228,9 +3275,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   'together/soup': (draft, _action, ctx) => {
     if (!soupReady(ctx.before)) return ctx.reject('nothing-here');
     draft.together.soup = ctx.before.clock.day;
-    const hurt = draft.pets.owned.filter((p) => p.hp > 0 && p.hp < 1);
-    for (const p of hurt) p.hp = 1;
-    ctx.emit({ type: 'together/fed', healed: hurt.length });
+    ctx.emit({ type: 'together/fed', healed: soothe(draft) });
   },
   'rival/won': (draft, { id, made }, ctx) => {
     const { before, data } = ctx;

@@ -407,7 +407,8 @@ export function FieldScreen(props: {
   }, [toast]);
 
   /** 규칙에 넘기고, 마을에 닿았거나 날이 저물었으면 그에 맞는 창을 띄운다 */
-  function act(action: Action): ReportReply {
+  function act(asked: Action): ReportReply {
+    const action = burdened(asked);
     const before = game.getState();
     const wasIn = before.fields.out?.at ?? null;
     // 이어 달리는 동안에는 저녁 창이 끼어들지 않고, 올라온 뒤에 뜬다
@@ -510,6 +511,19 @@ export function FieldScreen(props: {
     if (spots.length === 0 || (action.type !== 'field/scroll' && action.type !== 'field/walk'))
       return action;
     return { ...action, big: { spots: [...spots], how } };
+  }
+
+  /** 산삼을 지고 쓰러지면 보따리에 함께 남는다(M9-76d) */
+  function burdened(action: Action): Action {
+    const { spots } = packed.current;
+    if (
+      action.type !== 'field/fight' &&
+      action.type !== 'field/door' &&
+      action.type !== 'field/road'
+    )
+      return action;
+    if (spots.length === 0 || action.result?.outcome !== 'lost') return action;
+    return { ...action, big: { spots: [...spots], how: 'brew' } };
   }
 
   function wayNews({ id, prize }: Extract<GameEvent, { type: 'field/way-done' }>): string {

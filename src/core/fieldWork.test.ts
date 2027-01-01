@@ -51,7 +51,7 @@ describe('필드의 노가다 자리(M8-08c ③)', () => {
     },
   );
 
-  it('캔 것은 배낭에 들고, 마을에 닿으면 창고에 들어간다. 쓰러져 실려 와도 그대로다', () => {
+  it('캔 것은 배낭에 들고, 마을에 닿으면 창고에 들어간다. 쓰러지면 보따리에 남는다', () => {
     const field = data.fieldById['field.flatrock']!;
     // 광석이 나오는 판을 찾는다
     for (let i = 0; i < 40; i++) {
@@ -79,7 +79,15 @@ describe('필드의 노가다 자리(M8-08c ③)', () => {
         result: { outcome: 'lost', hp: 0, ate: 0, bombs: 0 },
       });
       expect(lost.state.fields.out).toBeNull();
-      expect(itemCount(lost.state, itemId)).toBe(itemCount(s, itemId) + qty);
+      expect(itemCount(lost.state, itemId)).toBe(itemCount(s, itemId));
+      const { bundles } = lost.state.fields;
+      expect(bundles).toEqual([expect.objectContaining({ field: field.id, haul })]);
+      // 그 숲에 다시 와서 집으면 마을 창고까지 온다(M9-76d)
+      const again = structuredClone(r.state);
+      Object.assign(again.fields, { bundles });
+      again.fields.out!.haul = [];
+      const back = act(act(again, { type: 'field/bundle', no: 1 }).state, { type: 'field/scroll' });
+      expect(itemCount(back.state, itemId)).toBe(itemCount(s, itemId) + qty);
       return;
     }
     throw new Error('광석이 나오는 판이 없다');

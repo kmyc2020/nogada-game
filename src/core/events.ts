@@ -286,6 +286,17 @@ export type GameEvent =
       rank?: 'odd' | 'elite' | 'boss' | 'hunt' | 'final';
     }
   | { type: 'field/picked'; items: { itemId: string; qty: number }[]; rare: boolean }
+  /** 쓰러졌다(M9-76d). left = 보따리가 남았다, up = 쑥뜸 덕에 바로 일어났다, fetched = 달래가 업고 왔다, first = 처음 업혔다, healed = 나은 펫 */
+  | {
+      type: 'field/fell';
+      fieldId: string;
+      left: boolean;
+      up: boolean;
+      fetched: boolean;
+      first: boolean;
+      healed: number;
+    }
+  | { type: 'field/bundle-found'; items: { itemId: string; qty: number }[] }
   | { type: 'field/met'; petId: string; itemId: string; friend: boolean }
   | {
       type: 'field/road-met';

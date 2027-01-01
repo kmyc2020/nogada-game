@@ -549,6 +549,7 @@ describe('마이그레이션', () => {
       furies: {},
       bridges: [],
       secrets: {},
+      bundles: [],
     });
     const some = at({ 'trail.foggy': trail(1, 0) }, 'trail.foggy');
     expect(Object.keys(some.fields.days)).toEqual(['field.mossbog']);

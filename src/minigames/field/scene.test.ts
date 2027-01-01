@@ -355,6 +355,20 @@ describe('필드: 대숲', () => {
     expect(h.state().fields.out).toBeNull();
   });
 
+  it('두고 온 보따리에 다가가면 한 번만 집고, 든 것이 배낭에 담긴다(M9-76d)', () => {
+    const [x, y] = map.spawn;
+    const state = hiker('bundle', (s) => {
+      const bag = { 'herb.bellflower': 3 };
+      s.fields.bundles = [{ no: 1, field: map.id, at: [x, y - 20], day: 1, bag, haul: [] }];
+    });
+    const h = harness({ state });
+    for (let i = 0; i < 60; i++) h.step();
+    expect(h.sent.filter((a) => a.type === 'field/bundle')).toHaveLength(1);
+    expect(h.rejected).toEqual([]);
+    expect(h.state().fields.bundles).toEqual([]);
+    expect(h.state().fields.out!.bag).toEqual({ 'herb.bellflower': 3 });
+  });
+
   it('두드려 얻은 것과 이긴 전리품이 규칙의 배낭과 맞고, 문으로 나가면 창고에 들어간다', () => {
     // 셋을 줍는 동안 붙은 싸움을 다 견딜 만큼 몸을 단련한 사람
     const state = structuredClone(hiker());

@@ -241,6 +241,30 @@ export const lanternText = {
     'close.3': '…돈 없나 봐.',
     'close.4': '네 보따리는 못 들고 왔어. 너만으로도 한 짐이라.',
     'close.5': '여기 그려 놨어. 안 없어지니까 밥 먹고 가.',
+    'close.empty': '밥부터 먹자. 국 아직 따뜻해.',
+  } as Record<string, string>,
+  /** 아직 말을 놓기 전. 여기 없는 말은 위의 것을 쓴다 */
+  polite: {
+    'open.1': '찾았다. 여기서 자면 어떡해요.',
+    'open.2': '내일 도시락 두 개 쌀 뻔했잖아요.',
+    'open.3': '업혀요. 난 손이 없으니까 불은 그쪽이 들어요.',
+    'say.walk': '앞 좀 비춰 줘요. 발밑이 안 보여요.',
+    'say.eyes': '저기 봐요. 눈 두 개. 불 비춰요!',
+    'say.flee.coon': '너구리네요. 내 국 냄새 맡았나 봐요.',
+    'say.flee.fox': '여우였어요? 꼬리는 예쁘네.',
+    'say.dodge': '옆으로 샜어요! 따라가요!',
+    'say.trip': '아야! 돌 있으면 있다고 해요!',
+    'say.leg.1': '무거워요. 그쪽 말고, 가방이.',
+    'say.leg.2': '다 왔어요. 거의. 아마.',
+    'say.pup': '어? 강아지였어? 너도 찾으러 왔구나.',
+    'say.boar': '뒤에 큰 거 있죠. 불 떼지 마요. 나 안 볼 거예요.',
+    'say.down': '잠깐. 잠깐만 쉬어요.',
+    'say.again': '됐어요. 다시 업혀요.',
+    'close.1': '다 왔다. …근데 쟤는 왜 아직 따라와요?',
+    'close.3': '…돈 없나 봐요.',
+    'close.4': '보따리는 못 들고 왔어요. 사람만으로도 한 짐이라.',
+    'close.5': '여기 그려 놨어요. 안 없어지니까 밥 먹고 가요.',
+    'close.empty': '밥부터 먹어요. 국 아직 따뜻해요.',
   } as Record<string, string>,
   done: '달래와 마을에 내려왔다!',
   stopped: '산길에서 멈췄다',
@@ -251,4 +275,35 @@ export const lanternText = {
   how: '설명부터 다시',
   home: '게임으로',
   note: '맛보기예요. 저장되지 않아요.',
+} as const;
+
+export const lanternWords = (close: boolean): Record<string, string> =>
+  close ? lanternText.labels : { ...lanternText.labels, ...lanternText.polite };
+
+/** 쓰러진 날의 주막과 벽 지도(M9-76d) */
+export const bundleText = {
+  here: '보따리',
+  map: (name: string) => `숯으로 그린 ${name} 지도`,
+  woke: '저녁 주막에서 눈을 떴다',
+  wokeAlone: (town: string) => `${town} 어귀에서 눈을 떴다`,
+  rose: '쑥뜸 덕에 털고 일어났다',
+  says: {
+    close: {
+      left: '또 업고 왔어. 보따리는 여기. 국부터 먹어.',
+      empty: '또 업고 왔어. 국부터 먹어.',
+    },
+    polite: {
+      left: '업고 왔어요. 보따리는 여기 있어요. 국부터 먹어요.',
+      empty: '업고 왔어요. 국부터 먹어요.',
+    },
+  },
+  stay: (name: string) => `보따리는 ${name}에서 기다려요. 며칠이 지나도 없어지지 않아요.`,
+  soup: (healed: number) =>
+    healed
+      ? `국 한 그릇에 기운이 나요. 펫 ${healed}마리도 다 나았어요.`
+      : '국 한 그릇에 기운이 나요.',
+  up: '잘 먹었습니다',
+  go: '일어난다',
+  wall: (n: number) => `벽 지도: 두고 온 보따리 ${n}개`,
+  again: '업혀 내려오는 밤',
 } as const;

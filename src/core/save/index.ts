@@ -120,6 +120,11 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     ])
       if (!data.itemById[id]) problems.push(`배낭 ${id}`);
   }
+  for (const b of state.fields.bundles) {
+    if (!data.fieldById[b.field]) problems.push(`보따리 ${b.field}`);
+    for (const id of [...Object.keys(b.bag), ...b.haul.map((l) => l.itemId)])
+      if (!data.itemById[id]) problems.push(`보따리 ${id}`);
+  }
   if (state.jobs.active?.field && !out) problems.push('숲 밖의 노가다 자리');
   const secrets = new Set(data.fields.fields.flatMap((f) => f.secrets.map((x) => x.id)));
   for (const id of Object.keys(state.fields.secrets))

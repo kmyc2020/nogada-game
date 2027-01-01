@@ -77,7 +77,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { Dialog } from '../components/Dialog';
 import type { RoundSummary } from '../components/RoundSummary';
-import { FieldScreen, JobGuideDialog, JobPlayer, SummaryDialog } from '../chunks';
+import { FellShow, FieldScreen, JobGuideDialog, JobPlayer, SummaryDialog } from '../chunks';
 import { formatMoney } from '../format';
 import { close } from '../router';
 import { isTestMode } from '../testHooks';
@@ -292,6 +292,8 @@ export function JobsProvider(props: {
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 숲에서 쓰러진 날의 장면. 끝나면 결과 창이 뜬다 */
+  const [fell, setFell] = useState<Extract<GameEvent, { type: 'field/fell' }> | null>(null);
   /** 열린 노가다 안내: 처음 시작할 때(start에 자리) 또는 다시 보기(start 없음) */
   const [guide, setGuide] = useState<{ jobId: string; start?: string } | null>(null);
   const choice = useRef<RoundChoice>({});
@@ -742,6 +744,9 @@ export function JobsProvider(props: {
     const done = events.find((e) => e.type === 'job/completed');
     if (done?.type !== 'job/completed') return;
     const lost = done.trip?.lost ?? false;
+    const down = events.find((e) => e.type === 'field/fell');
+    const fall = down?.type === 'field/fell' ? down : null;
+    if (fall) setFell(fall);
     const out = before.fields.out!;
     const outcome = lost ? 'lost' : 'home';
     // 오늘 발을 들인 곳
@@ -752,9 +757,13 @@ export function JobsProvider(props: {
       events,
       before,
       {
-        nothing: te.result.nothing,
+        nothing: fall?.left ? te.result.left : te.result.nothing,
         details: [
-          { label: te.result.outcome, value: te.result[outcome], testid: 'round-trip' },
+          {
+            label: te.result.outcome,
+            value: te.result[fall?.up ? 'rose' : outcome],
+            testid: 'round-trip',
+          },
           { label: text.field.fights, value: out.fights, testid: 'round-fights' },
         ],
         ...(lost && { tip: te.result.lostTip }),
@@ -772,8 +781,8 @@ export function JobsProvider(props: {
 
   const value = useMemo<Jobs>(
     () => ({
-      busy: !!active || !!playing || outside,
-      playing: !!playing || outside,
+      busy: !!active || !!playing || outside || !!fell,
+      playing: !!playing || outside || !!fell,
       start,
       quick,
       walkOut,
@@ -782,7 +791,7 @@ export function JobsProvider(props: {
       notice,
       clearNotice: () => setNotice(null),
     }),
-    [active, playing, notice, outside],
+    [active, playing, notice, outside, fell],
   );
 
   return (
@@ -902,7 +911,10 @@ export function JobsProvider(props: {
           </button>
         </Dialog>
       )}
-      {summary && !playing && !guide && (
+      {fell && (
+        <FellShow state={game.getState()} data={data} fell={fell} onClose={() => setFell(null)} />
+      )}
+      {summary && !fell && !playing && !guide && (
         <SummaryDialog
           summary={summary}
           onAgain={() => {

@@ -101,6 +101,8 @@ export interface FieldTrip {
   nodes: PlanNode[];
   doors: PlanDoor[];
   secrets: PlanSecret[];
+  /** 두고 온 보따리(M9-76d). 같은 자리의 것은 옆으로 비켜 둔다 */
+  bundles: { no: number; at: readonly [number, number]; items: PlanFoe['loot'] }[];
   fireLit: boolean;
   /** 오늘 만날 수 있는 동물 */
   petId: string | null;
@@ -175,6 +177,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
         seen: def.id in state.fields.secrets,
         loot: secretLoot(state, data, def),
       })),
+    bundles: bundlesIn(state, field.id),
     fireLit: !today.rested,
     petId: petHere(state, data, field)?.id ?? null,
     tracks: hasTrick(state, data, data.jobs.explore.id),
@@ -221,6 +224,7 @@ function abyssTrip(state: GameState, data: GameData, fighter: Fighter): FieldTri
         }))
       : [],
     secrets: [],
+    bundles: [],
     fireLit: false,
     petId: null,
     tracks: false,
@@ -228,6 +232,23 @@ function abyssTrip(state: GameState, data: GameData, fighter: Fighter): FieldTri
     // 이어 달리기는 다섯째를 이기면 끝이라 구멍이 위로 데려다준다
     hole: { at: ABYSS_HOLE, kind: 'down', open: isFloorClear(state, data) },
   };
+}
+
+function bundlesIn(state: GameState, fieldId: string): FieldTrip['bundles'] {
+  const here = state.fields.bundles.filter((b) => b.field === fieldId);
+  return here.map((b, i) => {
+    const before = here.slice(0, i).filter((o) => o.at[0] === b.at[0] && o.at[1] === b.at[1]);
+    const n = before.length;
+    const aside = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 30;
+    return {
+      no: b.no,
+      at: [b.at[0] + aside, b.at[1]] as const,
+      items: [
+        ...Object.entries(b.bag).map(([itemId, qty]) => ({ itemId, qty })),
+        ...b.haul.map(({ itemId, qty }) => ({ itemId, qty })),
+      ],
+    };
+  });
 }
 
 function huntLook(state: GameState, data: GameData, door: DoorDef): PlanDoor['hunt'] {

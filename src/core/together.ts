@@ -14,8 +14,10 @@ export interface TogetherState {
   /** 저녁 국을 마지막으로 먹은 날, 아침 도시락을 마지막으로 먹은 날 */
   soup: number;
   box: number;
+  /** 처음 업혀 내려온 날(0 = 아직) */
+  carried: number;
 }
-export const NEW_TOGETHER: TogetherState = { done: {}, soup: 0, box: 0 };
+export const NEW_TOGETHER: TogetherState = { done: {}, soup: 0, box: 0, carried: 0 };
 
 /** 허리춤에 든 달래의 도시락. 창고의 물건이 아니다 */
 export const BOX = 'box';
@@ -71,6 +73,21 @@ export const soupReady = (state: GameState): boolean =>
 /** 오늘 아침에 받은 도시락이 아직 있다. 소금을 부은 이튿날부터 */
 export const hasBox = ({ together, clock }: GameState): boolean =>
   (together.done.salt ?? clock.day) < clock.day && together.box < clock.day;
+
+/** 이 마을에서 나섰다 쓰러지면 달래가 업으러 온다 */
+export const isFetched = (state: GameState): boolean =>
+  state.player.regionId === togetherData.region;
+
+/** 쓰러지면 그날 저녁에 깬다. 그때까지 흐를 시간(분) */
+export const minutesToEvening = ({ clock }: GameState): number =>
+  Math.max(0, togetherData.hour * 60 - (clock.hour * 60 + clock.minute));
+
+/** 국을 먹는다: 다친 펫이 말끔히 낫는다(쓰러진 펫은 약이 있어야 한다). 나은 수 */
+export function soothe(draft: GameState): number {
+  const hurt = draft.pets.owned.filter((p) => p.hp > 0 && p.hp < 1);
+  for (const p of hurt) p.hp = 1;
+  return hurt.length;
+}
 
 /** 달래와 말을 놓았다 */
 export const isClose = (state: GameState): boolean => isEveDone(state, 'brawl');

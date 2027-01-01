@@ -290,6 +290,16 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         roots: z.array(nonNeg),
       }),
     ),
+    bundles: z.array(
+      z.strictObject({
+        no: pos,
+        field: z.string(),
+        at: z.tuple([z.number(), z.number()]),
+        day: pos,
+        bag: z.record(z.string(), pos),
+        haul: z.array(lotSchema),
+      }),
+    ),
   }),
   pets: z.strictObject({
     owned: z.array(
@@ -647,7 +657,12 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
       z.strictObject({ day: pos, mine: z.boolean(), seen: z.array(z.string()) }),
     ),
   }),
-  together: z.strictObject({ done: z.record(z.string(), pos), soup: nonNeg, box: nonNeg }),
+  together: z.strictObject({
+    done: z.record(z.string(), pos),
+    soup: nonNeg,
+    box: nonNeg,
+    carried: nonNeg,
+  }),
   talk: z.strictObject({
     name: z.nullable(z.string()),
     got: z.array(z.string()),

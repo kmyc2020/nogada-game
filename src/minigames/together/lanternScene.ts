@@ -38,7 +38,10 @@ import {
   lampAt,
 } from './lanternArt';
 
-export type LanternPlan = Record<string, never>;
+export interface LanternPlan {
+  /** 두고 온 보따리가 없다 */
+  empty?: boolean;
+}
 export interface LanternResult {
   ms: number;
   scared: number;
@@ -47,17 +50,19 @@ export interface LanternResult {
 }
 const OPEN = ['open.1', 'open.2', 'open.3'] as const;
 const CLOSE = ['close.1', 'close.2', 'close.3', 'close.4', 'close.5'] as const;
+const EMPTY = ['close.1', 'close.2', 'close.3', 'close.empty'] as const;
 const LINE_MS = 2600;
 const DOWN = Math.PI / 2;
 /** 위 칸과 아래 말 칸의 높이 */
 const [TOP, FOOT] = [48, 56];
 
 export function createLanternScene(
-  _: LanternPlan,
+  { empty = false }: LanternPlan,
   ctx: SceneContext<LanternResult>,
 ): Scene<LanternResult> {
   const L = words(ctx.labels);
   const calm = isCalm();
+  const ending = empty ? EMPTY : CLOSE;
   const fx = createFx();
   const s = startLantern();
   let view: StageView = { width: 360, height: 640 };
@@ -255,7 +260,7 @@ export function createLanternScene(
     if (s.y > 70) speakOnce('walk');
   }
   function talk(skip: boolean, dt: number) {
-    const list = phase === 'open' ? OPEN : CLOSE;
+    const list = phase === 'open' ? OPEN : ending;
     if (line < 0) {
       // 멀리서 등불 하나가 다가온다
       if (now > 2600 || (skip && now > 300)) {
@@ -267,7 +272,7 @@ export function createLanternScene(
     }
     if (phase === 'close') s.beam += (DOWN - s.beam) * Math.min(1, dt / 200);
     const age = now - lineAt;
-    const long = phase === 'close' && line === 3 ? 3200 : LINE_MS;
+    const long = phase === 'close' && !empty && line === 3 ? 3200 : LINE_MS;
     if (age < long && !(skip && age > 350)) return;
     if (phase === 'close' && line === list.length - 1) {
       done = true;
@@ -371,7 +376,7 @@ export function createLanternScene(
     view = v;
     const f = frame();
     const q = calm ? 0 : shake.k * Math.max(0, 1 - Math.max(0, now - shake.at) / 300);
-    if (phase === 'close' && line >= 3) {
+    if (phase === 'close' && !empty && line >= 3) {
       const age = now - lineAt;
       drawMap(g, v.width, v.height, line > 3 ? 1 : Math.min(1, age / 2200), L('here'));
       said = L(CLOSE[line]!);
@@ -436,7 +441,7 @@ export function createLanternScene(
       g.fillStyle = `rgba(8,12,20,${Math.min(0.85, (s.t - s.downAt) / 1100)})`;
       g.fillRect(-20, -20, v.width + 40, v.height + 40);
     }
-    if (opening || phase === 'close') said = line < 0 ? '' : L((opening ? OPEN : CLOSE)[line]!);
+    if (opening || phase === 'close') said = line < 0 ? '' : L((opening ? OPEN : ending)[line]!);
     else {
       if (now > saidUntil) said = '';
       hud(g);

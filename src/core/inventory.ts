@@ -1,5 +1,5 @@
 /** 재고 조작 도우미. reducer 안에서 immer draft에 쓴다 */
-import type { Lot } from './state';
+import type { GameState, Lot } from './state';
 
 /** 같은 물건·경과 일수·품질 묶음에 합치고, 없으면 새 묶음을 만든다 */
 export function addToInventory(
@@ -49,3 +49,7 @@ export function compactInventory(inventory: Lot[]): void {
     if ((inventory[i]?.qty ?? 0) <= 0) inventory.splice(i, 1);
   }
 }
+
+/** 두고 온 보따리에 들어 있는지 */
+export const inBundle = (state: GameState, itemId: string): boolean =>
+  state.fields.bundles.some((b) => (b.bag[itemId] ?? 0) > 0);

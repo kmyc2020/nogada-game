@@ -33,6 +33,7 @@ export function FieldRoad(props: { fieldId: string; here?: string }) {
               <span aria-hidden="true">{known || region ? spot.emoji : '❔'}</span>
               {known || region ? spot.name : t.unknown}
               {master?.field === id && ' 🗡️'}
+              {state.fields.bundles.some((b) => b.field === id) && ' 🎒'}
               {field?.doors
                 .filter((d) => d.id in state.fields.doors)
                 .map((d) => {

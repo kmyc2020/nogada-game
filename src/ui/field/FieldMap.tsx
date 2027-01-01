@@ -130,6 +130,7 @@ export function FieldMapDialog(props: {
               'is-secret',
             ),
           )}
+        {trip?.bundles.map((b) => pin(b.at, '🎒', `bundle-${b.no}`))}
         {me && pin([me.x, me.y], '📍', 'me', 'is-me')}
       </div>
       {props.onNote && <NoteChip onOpen={props.onNote} />}

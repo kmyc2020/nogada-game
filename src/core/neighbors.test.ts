@@ -182,6 +182,11 @@ describe('이웃이 여는 것 (M8-01)', () => {
       const found = places(heard, day).filter((n) => n.itemId === 'loot.hammer');
       expect(found).toEqual([expect.objectContaining({ art: 'cache', qty: 1 })]);
     }
+    // 쓰러져 보따리에 두고 온 것도 가진 것이다(M9-76d)
+    const left = structuredClone(heard);
+    const bag = { 'loot.hammer': 1 };
+    left.fields.bundles = [{ no: 1, field: 'field.bamboo', at: [0, 0], day: 9, bag, haul: [] }];
+    expect(lostItemAt(left, data, site)).toBeNull();
     const held = structuredClone(heard);
     give(held, 'loot.hammer', 1);
     expect(places(held, 10).some((n) => n.itemId === 'loot.hammer')).toBe(false);
@@ -206,17 +211,21 @@ describe('이웃이 여는 것 (M8-01)', () => {
   });
 
   it('쑥뜸의 보약이 있으면 탐험에서 져도 남은 시간을 쓴다', () => {
-    const lose = (s: GameState) => {
+    const lose = (s: GameState, up: boolean) => {
       const out = reduce(s, { type: 'field/enter', to: 'field.bamboo', foods: [], bombs: 0 }, data);
       const result = { outcome: 'lost' as const, hp: 0, ate: 0, bombs: 0 };
       const { state, events } = reduce(out.state, { type: 'field/fight', foe: 0, result }, data);
       expect(events.some((e) => e.type === 'job/completed')).toBe(true);
       expect(state.fields.out).toBeNull();
+      expect(events.find((e) => e.type === 'field/fell')).toMatchObject({ up, fetched: !up });
+      expect(state.together.carried > 0).toBe(!up);
       return minutesLeftOf(state, data);
     };
     const { crossMin, fightMin } = data.fields.params;
-    expect(lose(hiker())).toBe(0);
-    expect(lose(befriend(hiker(), 'neighbor.ssuktteum'))).toBe(
+    // 없으면 저녁(17시)에 깬다
+    const evening = { ...hiker(), clock: { ...hiker().clock, hour: 17, minute: 0 } };
+    expect(lose(hiker(), false)).toBe(minutesLeftOf(evening, data));
+    expect(lose(befriend(hiker(), 'neighbor.ssuktteum'), true)).toBe(
       minutesLeftOf(hiker(), data) - crossMin - fightMin,
     );
   });

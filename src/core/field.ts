@@ -95,6 +95,17 @@ export interface Outing {
   abyss: AbyssRun | null;
 }
 
+/** 쓰러진 자리에 남은 보따리(M9-76d, WILD 1.8). 되찾을 때까지 없어지지 않고 상하지도 않는다 */
+export interface Bundle {
+  no: number;
+  field: string;
+  at: [number, number];
+  day: number;
+  /** 그 나들이에서 얻은 것과, 노가다 자리에서 얻은 것 */
+  bag: Record<string, number>;
+  haul: Lot[];
+}
+
 export interface FieldsState {
   out: Outing | null;
   /** 가 본 필드 → 마지막으로 정해진 날의 모습 */
@@ -113,6 +124,7 @@ export interface FieldsState {
   abyss: number;
   /** 필드 → 그 숲의 주인과 나 사이(core/wild) */
   wild: Record<string, LordRecord>;
+  bundles: Bundle[];
 }
 
 export const NEW_FIELDS: FieldsState = {
@@ -125,6 +137,7 @@ export const NEW_FIELDS: FieldsState = {
   secrets: {},
   abyss: 0,
   wild: {},
+  bundles: [],
 };
 
 /** 이 마을에서 걸어 나갈 수 있는 필드 */

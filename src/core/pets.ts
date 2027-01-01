@@ -7,6 +7,7 @@
  * - 효과는 함께하는 펫(`with`)만 낸다. 자리는 내 레벨로 늘고 물약·음식이 며칠 더 늘려 준다(M8-10e).
  *   앞의 둘(`company`)은 곁에서 걸으며 판 재주를 부리고, 맨 앞이 싸움에 나선다. 나머지는 도움만 준다.
  */
+import { inBundle } from './inventory';
 import type { FavorsState } from './petFavor';
 import type { SkyState } from './petSky';
 import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
@@ -547,9 +548,10 @@ export function giveGift(draft: GameState, data: GameData, petId: string): boole
 
 // ── 싸워 이겨 얻는 펫 (M8-08e) ───────────────────────────────
 
-/** 어느 마을 창고나 배낭에라도 있는지 */
+/** 어느 마을 창고나 배낭, 두고 온 보따리에라도 있는지 */
 const holds = (state: GameState, itemId: string): boolean =>
   (state.fields.out?.bag[itemId] ?? 0) > 0 ||
+  inBundle(state, itemId) ||
   [state.inventory, ...Object.values(state.depots)].some((lots) =>
     lots.some((l) => l.itemId === itemId),
   );

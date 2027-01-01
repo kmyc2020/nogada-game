@@ -370,9 +370,11 @@ export const text = {
     result: {
       outcome: '이번 탐험',
       home: '무사히 돌아왔어요',
-      lost: '쓰러져서 오늘은 쉬어요',
+      lost: '쓰러져서 저녁에 깼어요',
+      rose: '쓰러졌다가 털고 일어났어요',
       won: '우두머리를 쫓아냈어요!',
       nothing: '빈손으로 돌아왔습니다.',
+      left: '얻은 것은 쓰러진 자리의 보따리에 있어요.',
       reached: '지나온 곳',
       reachedValue: (n: number) => `${n}곳`,
       rare: (name: string) => `희귀 재료를 찾았습니다: ${name}!`,

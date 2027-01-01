@@ -19,6 +19,8 @@ export interface Room {
   apron: boolean;
   chairs: boolean;
   hole: boolean;
+  /** 벽에 걸린 숯 지도: 아직 없음 / 걸려 있음 / 보따리 표시 */
+  map: 'none' | 'plain' | 'marked';
   night: boolean;
   guests: number;
 }
@@ -90,6 +92,32 @@ export function drawInnRoom(g: Ctx, r: Room, now: number): void {
   for (const y of [118, 134]) box(g, 'rgba(90,58,28,0.28)', 0, y, W, 2, 0);
   door(g, r.hole, r.night);
   stove(g, r.fire, now);
+  if (r.map !== 'none') {
+    box(g, INK, 272, 18, 66, 50, 3);
+    box(g, '#eadcb8', 274, 20, 62, 46, 2);
+    g.strokeStyle = '#3b3330';
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(280, 60);
+    g.lineTo(296, 52);
+    g.lineTo(300, 40);
+    g.lineTo(316, 36);
+    g.moveTo(278, 38);
+    g.lineTo(286, 27);
+    g.lineTo(294, 38);
+    g.moveTo(316, 60);
+    g.lineTo(323, 50);
+    g.lineTo(330, 60);
+    g.stroke();
+    if (r.map === 'marked') {
+      g.strokeStyle = '#c92a2a';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(320, 33, 7, 0, 7);
+      g.stroke();
+    }
+  }
   if (r.apron) {
     oval(g, INK, 122, 22, 3, 3);
     g.save();

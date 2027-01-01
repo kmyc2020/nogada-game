@@ -39,7 +39,7 @@ import { createMateGuide, type MateGuide } from '../duel/mateGuide';
 import { drawNod, NOD } from '../pack/nodArt';
 import { cue, setOverPlace } from '../../audio/cue';
 import { seaNear } from '../../audio/nature';
-import { bar, drawHero, emojiAt, foeAt, textAt } from '../duel/draw';
+import { disc, bar, drawHero, emojiAt, foeAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import type { RoadEventId } from '../../data';
@@ -47,6 +47,7 @@ import {
   drawBamboo,
   drawBoom,
   drawDoor,
+  drawBundle,
   drawFire,
   drawHole,
   drawNode,
@@ -458,6 +459,7 @@ export function createFieldScene(
     taken: false,
   }));
   const [meetX, meetY] = map.meets.at;
+  const bundles = trip.bundles.map((b) => ({ ...b, x: b.at[0], y: b.at[1], taken: false }));
   const [fireX, fireY] = map.fire;
 
   /** 먹고 바뀐 몸(M9-107): 타고 있지 않을 때의 걷기와 구르기 */
@@ -1511,6 +1513,14 @@ export function createFieldScene(
         tell({ type: 'field/spot', secret: s.def.id });
       }
     }
+    for (const b of bundles) {
+      if (b.taken || dist(b, feetOf(me)) > 40) continue;
+      if (!tell({ type: 'field/bundle', no: b.no })) continue;
+      b.taken = true;
+      cue('good');
+      say(label('bundleGot'), b.x, b.y - 112, 20, '#d9480f');
+      gainAll(b.items, b.x, b.y - 14);
+    }
     if (nearRoad() && !road!.asked) meetRoad();
     followMe(dt);
     leave();
@@ -2080,6 +2090,9 @@ export function createFieldScene(
           },
         });
       }
+    for (const b of bundles)
+      if (!b.taken && seen(b.x, b.y))
+        items.push({ x: b.x, y: b.y + 8, draw: () => drawBundle(g, b.x, b.y, now) });
     items.push({
       x: fireX,
       y: fireY + 8,
@@ -2317,7 +2330,30 @@ export function createFieldScene(
     }
   }
 
+  /** 화면 밖의 보따리가 어느 쪽인지 가장자리에 알린다 */
+  function paintBundleWay(g: Ctx, stage: StageView) {
+    const b = bundles.find((v) => !v.taken);
+    if (!b) return;
+    const [x, y] = [(b.x - cam.x) * cam.z, (b.y - cam.y) * cam.z];
+    if (x > 10 && x < stage.width - 10 && y > 60 && y < stage.height - 10) return;
+    const ex = Math.max(26, Math.min(stage.width - 26, x));
+    const ey = Math.max(92, Math.min(stage.height - (controls.touch ? 190 : 40), y));
+    disc(g, ex, ey, 19, 'rgba(255,250,235,0.92)');
+    emojiAt(g, '🎒', ex, ey, 20);
+    g.save();
+    g.translate(ex, ey);
+    g.rotate(Math.atan2(y - ey, x - ex));
+    g.fillStyle = '#d9480f';
+    g.beginPath();
+    g.moveTo(31, 0);
+    g.lineTo(21, -7);
+    g.lineTo(21, 7);
+    g.fill();
+    g.restore();
+  }
+
   function paintHud(g: Ctx, stage: StageView) {
+    paintBundleWay(g, stage);
     bar(g, 14, `${weapon.emoji} ${label('me')}`, hp, maxHp, '#2f9e6e');
     let x = 24;
     // 마지막에 얻은 것부터 화면에 들어가는 만큼
@@ -2404,6 +2440,7 @@ export function createFieldScene(
       left,
       hole: trip.hole && { x: trip.hole.at[0], y: trip.hole.at[1], open: holeOpen() },
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
+      bundles: bundles.filter((b) => !b.taken).map(({ no, x, y }) => ({ no, x, y })),
       pet: pet?.id ?? null,
       up,
       body: bodied?.peek() ?? null,

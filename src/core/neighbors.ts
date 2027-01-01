@@ -5,6 +5,7 @@
  * - 다음 부탁은 하루 지난 뒤에 한다. 다 들어주면 돈으로 못 사는 능력을 늘 얻는다(능력치 효과).
  * - 호감(M8-07e)은 하던 일을 하면 따라 오르고, 내려가는 일은 없다. 하트가 차면 찾아갔을 때 이야기를 들려준다.
  */
+import { inBundle } from './inventory';
 import type { Effect, FavorDef, GameData, NeighborDef } from '../data';
 import type { RejectReason } from './events';
 import { isSpoiled } from './market';
@@ -177,6 +178,7 @@ export function lostItemAt(state: GameState, data: GameData, siteId: string): st
   for (const def of data.neighbors.people) {
     const lost = def.favors[neighborRecord(state, def.id).step]?.lost;
     if (lost?.site !== siteId || !isFavorHeard(state, def)) continue;
+    if (inBundle(state, lost.item)) continue;
     if (!allStocks(state).some((s) => s.lots.some((l) => l.itemId === lost.item))) return lost.item;
   }
   return null;

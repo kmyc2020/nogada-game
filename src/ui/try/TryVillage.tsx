@@ -36,6 +36,7 @@ import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
 import { CASES } from '../../core/courtCases';
+import { reduce } from '../../core/reducer';
 import { togetherData } from '../../data/together';
 import { folkData } from '../../data/folk';
 import { FIRST_PAGE, STALL_TALE } from '../../core/folk';
@@ -1305,6 +1306,43 @@ const eveTry = (id: string): Preset => {
   };
 };
 
+/** 쓰러지는 날(M9-76d). `?try=fell` 한 대 맞으면 쓰러진다 · `.back` 이튿날 그 숲에서 되찾기 · `.inn` 그날 저녁 주막 */
+const fellTry = (id: string): Preset => ({
+  place: id.endsWith('inn') ? togetherData.place : '',
+  prepare(s, data) {
+    const gate = data.fieldById['field.bamboo']!;
+    const back = id.endsWith('back');
+    const inn = id.endsWith('inn');
+    s.player.gradeId = 'grade.g2';
+    s.player.money = 300;
+    s.clock.day = back ? 4 : 3;
+    s.neighbors[togetherData.neighbor] = {
+      step: 1,
+      heard: 2,
+      day: 1,
+      bond: 5,
+      told: 0,
+      shown: [],
+    };
+    s.tools.owned.push('tool.weapon.sword1');
+    s.tools.equipped[data.jobs.explore.toolSlot] = 'tool.weapon.sword1';
+    const pup = addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 3) });
+    s.pets.with = [pup.no];
+    const bag = { 'herb.bellflower': 3, 'herb.pine_nut': 2 };
+    if (back || inn) {
+      s.together.carried = 3;
+      s.fields.bundles = [{ no: 1, field: gate.id, at: [480, 1150], day: 3, bag, haul: [] }];
+    }
+    if (inn) {
+      s.clock.hour = togetherData.hour;
+      return;
+    }
+    const to = { type: 'field/enter' as const, to: gate.id, foods: [], bombs: 0 };
+    Object.assign(s, structuredClone(reduce(s, to, data).state));
+    if (!back) Object.assign(s.fields.out!, { hp: 1, bag });
+  },
+});
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
@@ -1316,15 +1354,17 @@ export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string 
           ? feteTry(fieldId!, data)
           : fieldId?.startsWith('court')
             ? courtTry(fieldId)
-            : fieldId?.startsWith('eve')
-              ? eveTry(fieldId)
-              : fieldId === 'night'
-                ? nightTry
-                : (fieldId?.startsWith('affair.')
-                    ? affair
-                    : fieldId?.startsWith('note')
-                      ? noteTry
-                      : today)(fieldId ?? '', data));
+            : fieldId?.startsWith('fell')
+              ? fellTry(fieldId)
+              : fieldId?.startsWith('eve')
+                ? eveTry(fieldId)
+                : fieldId === 'night'
+                  ? nightTry
+                  : (fieldId?.startsWith('affair.')
+                      ? affair
+                      : fieldId?.startsWith('note')
+                        ? noteTry
+                        : today)(fieldId ?? '', data));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
