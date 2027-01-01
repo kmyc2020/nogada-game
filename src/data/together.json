@@ -9,6 +9,7 @@
     { "id": "fire", "needs": null },
     { "id": "salt", "needs": { "items": ["herb.bellflower", "herb.deodeok"], "qty": 3 } },
     { "id": "chair", "needs": { "items": ["junk.driftwood", "wood.pine", "wood.oak"], "qty": 2 } },
-    { "id": "brawl", "needs": null }
+    { "id": "brawl", "needs": null },
+    { "id": "tusk", "needs": null, "after": "door.boar" }
   ]
 }

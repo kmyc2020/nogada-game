@@ -1,5 +1,5 @@
 /**
- * 달래와 함께하는 저녁의 일(M9-76, design/START.md §4): 불 지피기 → 소금 붓기 → 의자 고치기 → 씨름꾼 쫓아내기.
+ * 달래와 함께하는 저녁의 일(M9-76, design/START.md §4): 불 지피기 → 소금 붓기 → 의자 고치기 → 씨름꾼 쫓아내기 → (숲의 주인을 이기면) 엄니 거는 날.
  * 첫 부탁(고기 네 마리)을 들어준 뒤로 하루에 하나씩. 져도 잃는 것이 없고, 그날 저녁에 몇 번이고 다시 한다.
  */
 import type { GameData } from '../data';
@@ -41,12 +41,12 @@ export interface NextEve {
   ready: boolean;
 }
 
-/** 다음 저녁의 일. 아직 첫 부탁을 안 들어줬거나 다 했으면 null */
+/** 다음 저녁의 일. 아직 첫 부탁을 안 들어줬거나, 우두머리를 못 이겼거나, 다 했으면 null */
 export function nextEve(state: GameState, data: GameData): NextEve | null {
   const { neighbor, region, fromDay, hour, eves } = togetherData;
   if (state.player.regionId !== region || neighborRecord(state, neighbor).step < 1) return null;
   const eve = eves.find((e) => !isEveDone(state, e.id));
-  if (!eve) return null;
+  if (!eve || (eve.after && !state.fields.doors[eve.after])) return null;
   const { clock, together } = state;
   const last = Math.max(0, ...Object.values(together.done));
   const have = eve.needs ? favorCounts(state, data, eveFavor(eve))[0]! : 0;
@@ -97,10 +97,17 @@ export interface InnMarks {
   chairs: boolean;
   guests: number;
   hole: boolean;
+  tusk: boolean;
 }
 export function innMarks(state: GameState): InnMarks | null {
   if (!isEveDone(state, 'fire')) return null;
   const chairs = isEveDone(state, 'chair');
   const evening = state.clock.hour >= togetherData.hour;
-  return { chairs, guests: !evening ? 0 : chairs ? 4 : 2, hole: isEveDone(state, 'brawl') };
+  const tusk = isEveDone(state, 'tusk');
+  return {
+    chairs,
+    guests: !evening ? 0 : tusk ? 6 : chairs ? 4 : 2,
+    hole: isEveDone(state, 'brawl'),
+    tusk,
+  };
 }

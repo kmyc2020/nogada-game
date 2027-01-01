@@ -5,10 +5,12 @@
  */
 import together from './together.json' with { type: 'json' };
 
-export type EveId = 'fire' | 'salt' | 'chair' | 'brawl';
+export type EveId = 'fire' | 'salt' | 'chair' | 'brawl' | 'tusk';
 export interface Eve {
   id: EveId;
   needs: { items: readonly string[]; qty: number } | null;
+  /** 숲의 이 문에서 우두머리를 이긴 뒤에야 나온다 */
+  after?: string;
 }
 export const togetherData = together as unknown as {
   neighbor: string;

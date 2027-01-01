@@ -103,6 +103,40 @@ test('네 저녁을 지나면 국과 도시락이 생기고 달래가 말을 놓
   expect((await gameState(page)).together).toEqual(before);
 });
 
+test('숲의 주인을 이긴 날 저녁, 흉내 싸움에서 건배로 이어지고 엄니가 걸린다', async ({ page }) => {
+  await openGame(page);
+  const day = fromDay + 6;
+  await evening(page, day, hour);
+  await page.evaluate((d) => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.together.done = { fire: d - 5, salt: d - 4, chair: d - 3, brawl: d - 2 };
+    s.fields.doors['door.boar'] = d;
+    api.replaceState(s);
+  }, day);
+  await visit(page, 'place.inn');
+  await page.getByTestId('eve-go').click();
+  await waitForMinigame(page, 'tusk');
+  const fight = { ms: 1, guests: 0, hurts: 3, nears: 0, bangs: 1, won: false, act: 1 };
+  await finish(page, fight);
+  await expect(page.getByTestId('eve-retry')).toContainText('두 번 들이받기');
+  await page.getByTestId('eve-retry').click();
+  await waitForMinigame(page, 'tusk');
+  await finish(page, { ...fight, won: true });
+  // 건배를 그만둬도 싸움은 다시 하지 않는다
+  await waitForMinigame(page, 'toast');
+  const cups = { ms: 1, clinks: 2, great: 2, best: 2, bills: 1, again: 0 };
+  await finish(page, { ...cups, won: false });
+  expect((await gameState(page)).together.done).not.toHaveProperty('tusk');
+  await page.getByTestId('eve-retry').click();
+  await waitForMinigame(page, 'toast');
+  await finish(page, { ...cups, won: true });
+  await expect(page.getByTestId('eve-end')).toContainText('손님이 여섯');
+  expect((await gameState(page)).together.done.tusk).toBe(day);
+  await page.getByTestId('eve-close').click();
+  await expect(page.getByTestId('eve-go')).toHaveCount(0);
+});
+
 test('도시락을 들고 숲에 나가면 꺼내 먹을 수 있다', async ({ page }) => {
   await openGame(page);
   await evening(page, fromDay + 3, 9);

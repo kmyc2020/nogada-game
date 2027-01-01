@@ -4,6 +4,7 @@ import { drawFigure, shadow, type Ctx } from '../../gfx/figure';
 import { drawDallae } from '../../minigames/together/art';
 import { drawChair } from '../../minigames/together/chairArt';
 import { drawApron } from '../../minigames/together/saltArt';
+import { drawHung } from '../../minigames/together/tuskArt';
 
 export const W = 360;
 export const H = 150;
@@ -13,12 +14,15 @@ const LOOKS: readonly Look[] = [
   { shirt: '#8a6fb0', hat: 'gat' },
   { shirt: '#b0653f', hat: 'none' },
   { shirt: '#4f7f95', hat: 'scarf' },
+  { shirt: '#c05a48', hat: 'scarf' },
+  { shirt: '#7d7a70', hat: 'straw' },
 ];
 export interface Room {
   fire: boolean;
   apron: boolean;
   chairs: boolean;
   hole: boolean;
+  tusk: boolean;
   /** 벽에 걸린 숯 지도: 아직 없음 / 걸려 있음 / 보따리 표시 */
   map: 'none' | 'plain' | 'marked';
   night: boolean;
@@ -91,6 +95,7 @@ export function drawInnRoom(g: Ctx, r: Room, now: number): void {
   box(g, '#b98a57', 0, 104, W, H - 104, 0);
   for (const y of [118, 134]) box(g, 'rgba(90,58,28,0.28)', 0, y, W, 2, 0);
   door(g, r.hole, r.night);
+  if (r.tusk) drawHung(g, 225, 24, 0.8, 0.06);
   stove(g, r.fire, now);
   if (r.map !== 'none') {
     box(g, INK, 272, 18, 66, 50, 3);
@@ -136,10 +141,12 @@ export function drawInnRoom(g: Ctx, r: Room, now: number): void {
     [330, 110],
     [258, 142],
     [306, 142],
+    [210, 142],
+    [340, 145],
   ];
   seats.forEach(([x, y], i) => {
     const sit = i < r.guests;
-    if (!r.chairs && !sit) return;
+    if (!sit && (!r.chairs || i > 3)) return;
     shadow(g, x, y, 14);
     g.save();
     g.translate(x, y);

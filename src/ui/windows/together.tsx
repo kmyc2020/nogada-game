@@ -1,7 +1,15 @@
 /** 달래와 함께하는 저녁의 일(M9-76): 주막 창 맨 위의 그림과 오늘의 일, 저녁 국, 지난 저녁 다시 하기 */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { pickSay } from '../../core/talk';
-import { eveFavor, hasBox, isClose, isEveDone, nextEve, soupReady } from '../../core/together';
+import {
+  eveFavor,
+  hasBox,
+  innMarks,
+  isClose,
+  isEveDone,
+  nextEve,
+  soupReady,
+} from '../../core/together';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { togetherData, type EveId } from '../../data/together';
@@ -20,6 +28,8 @@ import {
   lanternText,
   lanternWords,
   saltText,
+  toastText,
+  tuskText,
 } from '../togetherText';
 import { useSay, type WindowProps } from '../village/kit';
 import { drawInnRoom, H, W, type Room } from './innRoom';
@@ -129,6 +139,7 @@ function EveScene(p: { id: EveId; from: number; onEnd: (r: Omit<End, 'id' | 'fre
         }
       />
     );
+  if (id === 'tusk') return <TuskEve from={from} onEnd={onEnd} />;
   return (
     <ScenePlayer
       scene={(s) => s.brawlMinigame}
@@ -146,6 +157,47 @@ function EveScene(p: { id: EveId; from: number; onEnd: (r: Omit<End, 'id' | 'fre
           fromName: t.result.brawl[r.wave] ?? '',
         })
       }
+    />
+  );
+}
+
+/** 흉내 싸움을 이기면 그대로 건배로 이어진다. from 3은 건배부터 */
+const TOAST_AT = 3;
+function TuskEve(p: { from: number; onEnd: (r: Omit<End, 'id' | 'fresh'>) => void }) {
+  const [toast, setToast] = useState(p.from >= TOAST_AT);
+  const lost = (from: number, head: string, score: string) =>
+    p.onEnd({ won: false, head, score, from, fromName: t.result.tusk[from] ?? '' });
+  if (!toast)
+    return (
+      <ScenePlayer
+        key="tusk"
+        scene={(s) => s.tuskMinigame}
+        plan={{ from: p.from }}
+        labels={withOnce(tuskText.labels, 'tusk')}
+        title={tuskText.title}
+        help={tuskText.help}
+        fluid
+        onFinish={(r) =>
+          r.won
+            ? setToast(true)
+            : lost(r.act, r.guests ? t.result.stopped : tuskText.lost, tuskText.tip)
+        }
+      />
+    );
+  return (
+    <ScenePlayer
+      key="toast"
+      scene={(s) => s.toastMinigame}
+      plan={{}}
+      labels={withOnce(toastText.labels, 'toast')}
+      title={toastText.title}
+      help={toastText.help}
+      fluid
+      onFinish={(r) => {
+        const score = toastText.score(r.great, r.best, r.bills);
+        if (!r.won) return lost(TOAST_AT, t.result.stopped, score);
+        p.onEnd({ won: true, head: toastText.done, score, from: 0, fromName: '' });
+      }}
     />
   );
 }
@@ -224,9 +276,10 @@ export function EvePanel({ state, data }: WindowProps) {
           apron: isEveDone(state, 'salt'),
           chairs: isEveDone(state, 'chair'),
           hole: isEveDone(state, 'brawl'),
+          tusk: isEveDone(state, 'tusk'),
           map: bundles.length ? 'marked' : carried ? 'plain' : 'none',
           night,
-          guests: !night ? 0 : isEveDone(state, 'chair') ? 4 : isEveDone(state, 'fire') ? 2 : 0,
+          guests: !night ? 0 : (innMarks(state)?.guests ?? 0),
         }}
       />
       <div class="stack stack--tight">
@@ -325,6 +378,7 @@ const AFTER: Record<EveId, string> = {
   salt: saltText.after,
   chair: chairText.after,
   brawl: brawlText.after,
+  tusk: toastText.after,
 };
 
 function EveEnd(p: { end: End; onAgain: (from: number) => void; onClose(): void }) {

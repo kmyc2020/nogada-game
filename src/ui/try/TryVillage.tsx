@@ -1281,7 +1281,7 @@ const bodyTry = (id: string): Preset => ({
   },
 });
 
-/** 달래와 저녁의 일(M9-76). 그날 저녁, 쓸 것을 들고 주막 창이 열린 채. after = 넷을 다 마친 뒤 달래 앞 */
+/** 달래와 저녁의 일(M9-76). 그날 저녁, 쓸 것을 들고 주막 창이 열린 채. after = 다 마친 뒤 달래 앞 */
 const eveTry = (id: string): Preset => {
   const { eves, neighbor, place, hour, fromDay } = togetherData;
   const at = eves.findIndex((e) => id.endsWith(e.id));
@@ -1297,6 +1297,7 @@ const eveTry = (id: string): Preset => {
       s.clock.hour = hour;
       s.neighbors[neighbor] = { step: 1, heard: 2, day: 1, bond: 5, told: 0, shown: [] };
       eves.slice(0, now).forEach((e, i) => (s.together.done[e.id] = fromDay + i));
+      if (after || eves[now]?.after) s.fields.doors['door.boar'] = fromDay + now;
       const needs = eves[now]?.needs;
       if (needs) addToInventory(s.inventory, needs.items[0]!, needs.qty);
       const pup = addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 5) });

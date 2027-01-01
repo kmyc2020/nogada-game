@@ -8,19 +8,24 @@ import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 const INN = { x: 128, y: 790, w: 92, h: 68 };
 const DOOR = { x: 150, bottom: INN.y + INN.h };
 const TOP = { x: INN.x + INN.w - 24, y: INN.y - 2 };
-/** 마당의 자리. 마지막 하나는 이빨 자국이 난 의자라 비어 있다 */
+/** 마당의 자리. BITE는 이빨 자국이 난 의자라 비어 있다. 뒤의 둘은 엄니를 건 뒤에 는다 */
+const BITE = 4;
 const SEATS = [
   { x: 248, y: 826 },
   { x: 286, y: 826 },
   { x: 254, y: 856 },
   { x: 292, y: 856 },
   { x: 276, y: 878 },
+  { x: 216, y: 884 },
+  { x: 312, y: 884 },
 ] as const;
 const LOOKS = [
   { shirt: '#6f8f5a', hat: 'straw' },
   { shirt: '#8a6fb0', hat: 'gat' },
   { shirt: '#b0653f', hat: 'none' },
   { shirt: '#4f7f95', hat: 'scarf' },
+  { shirt: '#c05a48', hat: 'scarf' },
+  { shirt: '#7d7a70', hat: 'straw' },
 ] as const;
 const WOOD = '#a9743f';
 const DARK = '#6b4630';
@@ -63,6 +68,26 @@ function man(g: Ctx, color: string, grow: number) {
     g.ellipse(x + s * 4, bottom - 4, 2.4 + grow, 4 + grow, 0, 0, 7);
     g.fill();
   }
+}
+
+/** 문 위에 건 멧돼지 엄니 */
+function tusks(g: Ctx) {
+  const { x } = DOOR;
+  const y = DOOR.bottom - 33;
+  box(g, DARK, x - 12, y - 3, 24, 5, 2);
+  for (const s of [-1, 1])
+    for (const [color, wide] of [
+      [DARK, 5.5],
+      ['#fff4d6', 3.2],
+    ] as const) {
+      g.strokeStyle = color;
+      g.lineWidth = wide;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(x + s * 4, y + 1);
+      g.quadraticCurveTo(x + s * 14, y + 5, x + s * 14, y - 7);
+      g.stroke();
+    }
 }
 
 function chair(g: Ctx, x: number, y: number, bite: boolean) {
@@ -108,19 +133,22 @@ export function innItems(g: Ctx, m: InnMarks, now: number): { y: number; draw():
           man(g, '#8d6b45', 1.3);
           man(g, '#2a2030', 0);
         }
+        if (m.tusk) tusks(g);
       },
     },
   ];
-  SEATS.slice(0, m.chairs ? 5 : m.guests).forEach(({ x, y }, i) =>
+  SEATS.slice(0, m.tusk ? 7 : m.chairs ? 5 : m.guests).forEach(({ x, y }, i) => {
+    // 앉은 손님의 차례. 빈 의자는 건너뛴다
+    const who = i > BITE ? i - 1 : i;
     out.push({
       y,
       draw() {
-        if (m.chairs) chair(g, x, y, i === 4);
+        if (m.chairs) chair(g, x, y, i === BITE);
         else log(g, x, y);
-        if (i < m.guests) guest(g, i, x, y, now);
+        if (i !== BITE && who < m.guests) guest(g, who, x, y, now);
       },
-    }),
-  );
+    });
+  });
   return out;
 }
 

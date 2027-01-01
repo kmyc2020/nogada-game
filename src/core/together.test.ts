@@ -41,8 +41,9 @@ describe('저녁의 일', () => {
     expect(nextEve(away, data)).toBeNull();
   });
 
-  it('하루에 하나씩 차례로 넷. 재료는 마쳤을 때만 준다', () => {
+  it('하루에 하나씩 차례로. 재료는 마쳤을 때만 준다', () => {
     let s = evening();
+    s.fields.doors['door.boar'] = 1;
     eves.forEach((eve, i) => {
       s.clock.day = fromDay + i;
       s.clock.hour = hour;
@@ -61,6 +62,19 @@ describe('저녁의 일', () => {
       s = structuredClone(state);
     });
     expect(nextEve(s, data)).toBeNull();
+  });
+
+  it('엄니 거는 날은 숲의 주인을 이긴 날 저녁부터', () => {
+    const s = evening(9, { fire: 2, salt: 3, chair: 4, brawl: 5 });
+    expect(nextEve(s, data)).toBeNull();
+    s.fields.doors['door.boar'] = 0;
+    expect(nextEve(s, data)).toBeNull();
+    s.fields.doors['door.boar'] = 9;
+    expect(eveNow(s, data)).toBe('tusk');
+    s.clock.hour = hour - 3;
+    expect(nextEve(s, data)?.when).toBe('evening');
+    // 대숲의 주인이 지키는 문이다
+    expect(eves.at(-1)!.after).toBe(data.fieldById['field.bamboo']!.owner!.door);
   });
 
   it('차례가 아닌 일은 못 한다', () => {
@@ -113,12 +127,19 @@ it('도시락을 허리춤에 넣고 나가서 먹으면 그날은 없고, 창�
 
 it('주막에 남는 것이 하나씩 는다', () => {
   expect(innMarks(evening())).toBeNull();
-  expect(innMarks(evening(3, { fire: 2 }))).toEqual({ chairs: false, guests: 2, hole: false });
+  expect(innMarks(evening(3, { fire: 2 }))).toEqual({
+    chairs: false,
+    guests: 2,
+    hole: false,
+    tusk: false,
+  });
   expect(innMarks(evening(6, { fire: 2, chair: 4, brawl: 5 }))).toEqual({
     chairs: true,
     guests: 4,
     hole: true,
+    tusk: false,
   });
+  expect(innMarks(evening(9, { fire: 2, chair: 4, brawl: 5, tusk: 9 }))?.guests).toBe(6);
 });
 
 it('씨름꾼을 쫓아낸 뒤로 달래가 말을 놓는다', () => {
