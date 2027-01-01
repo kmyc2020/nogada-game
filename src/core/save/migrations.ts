@@ -876,6 +876,20 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v80 → v81: 달래와 함께하는 저녁의 일(M9-76). 부탁 셋을 다 들어준 저장은 앞의 셋을 한 것으로 친다(START §5.2)
+  80: (s) => {
+    const past = (s.neighbors as Record<string, { step: number; day: number }>)['neighbor.dallae'];
+    const day = Math.max(1, past?.day ?? 1);
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 81 },
+      together: {
+        done: past && past.step >= 3 ? { fire: day, salt: day, chair: day } : {},
+        soup: 0,
+        box: 0,
+      },
+    };
+  },
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

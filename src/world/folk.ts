@@ -17,6 +17,8 @@ import { textScale } from '../gfx/comfort';
 import { rivalOf } from '../data/rivals';
 import { drawPicture } from '../minigames/brag/art';
 import { drawMade, MADE } from '../minigames/rival/sawArt';
+import type { InnMarks } from '../core/together';
+import { innGlow, innItems } from './innArt';
 import { drawBubble, FONT, type Rect } from './art';
 
 export interface FolkView {
@@ -41,6 +43,8 @@ export interface FolkView {
   snowman: SnowmanLook | null;
   /** 막둥이가 다녀온 뒤의 나루(M9-113). 아직 안 갔으면 null */
   dock: DockLook | null;
+  /** 저녁의 일이 달래 주막에 남긴 것(M9-76). 아직이면 null */
+  inn: InnMarks | null;
   /** 이 마을의 맞수(M9-82): 이긴 나무로 만든 것(없으면 0)과 오늘 저녁까지 벌칙을 하는 쪽 */
   rivals: readonly {
     id: string;
@@ -721,6 +725,7 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX, hero
       },
     });
   }
+  if (v.inn) out.push(...innItems(g, v.inn, now));
   if (v.silly > 0) out.push({ y: S.foot, draw: () => silly(g, v.silly, now) });
   if (v.page !== null && v.manor)
     out.push({ y: folkData.stall.picture[1], draw: () => picture(g, v.page!) });
@@ -745,6 +750,7 @@ export function drawFolkNight(
   const [sx, sy] = rodData.sweeper;
   if (v.dock?.sweeper && Math.hypot(heroX - sx, heroY - sy) < 90)
     drawBubble(g, now % 9000 < 4500 ? words.feet : words.swept, sx, sy - 44, view);
+  if (lit && v.inn?.hole) innGlow(g);
   if (!v.manor || M.x > view.x + view.w || M.y > view.y + view.h || M.y + M.h < view.y) return;
   if (lit) {
     g.save();

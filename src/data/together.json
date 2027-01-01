@@ -1,0 +1,14 @@
+{
+  "neighbor": "neighbor.dallae",
+  "region": "region.mulbitnaru",
+  "place": "place.inn",
+  "fromDay": 2,
+  "hour": 17,
+  "box": 0.5,
+  "eves": [
+    { "id": "fire", "needs": null },
+    { "id": "salt", "needs": { "items": ["herb.bellflower", "herb.deodeok"], "qty": 3 } },
+    { "id": "chair", "needs": { "items": ["junk.driftwood", "wood.pine", "wood.oak"], "qty": 2 } },
+    { "id": "brawl", "needs": null }
+  ]
+}

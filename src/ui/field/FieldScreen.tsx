@@ -13,7 +13,9 @@ import { seasonOf } from '../../core/calendar';
 import type { GameEvent, NoteFound } from '../../core/events';
 import { doorBoss, fieldNow, PACK_STAT, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
-import { foodHeal, trailRecord } from '../../core/explore';
+import { healOf } from '../../core/field';
+import { BOX } from '../../core/together';
+import { trailRecord } from '../../core/explore';
 import { petKit } from '../../core/petSkills';
 import {
   callOf,
@@ -180,8 +182,8 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
     minutesLeft: minutesLeftOf(state, data),
     foods: trip.belt.map((itemId) => ({
       itemId,
-      emoji: data.itemById[itemId]!.emoji,
-      heal: Math.round(foodHeal(data, itemId) * trip.fighter.foodMul),
+      emoji: foodPic(data, itemId),
+      heal: Math.round(healOf(state, data, itemId)),
     })),
     items,
     glows,
@@ -223,11 +225,14 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
   };
 }
 
+/** 허리춤의 먹을 것. 달래의 도시락은 창고의 물건이 아니다(M9-76) */
+const foodPic = (data: GameData, id: string) => (id === BOX ? '🍱' : data.itemById[id]!.emoji);
+
 /** 끝없는 굴에서 졸개가 쏟아지는 층(M9-101) */
 function deepPlan(state: GameState, data: GameData, onHole: () => void): HordePlan | null {
   const floor = hordeFloor(state, data);
   if (!floor) return null;
-  const pic = (id: string) => data.itemById[id]!.emoji;
+  const pic = (id: string) => foodPic(data, id);
   return {
     seed: seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!),
     from: 0,

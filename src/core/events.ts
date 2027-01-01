@@ -3,6 +3,7 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
+import type { EveId } from '../data/together';
 import type { PetGrade } from './pets';
 import type { PetAttr } from './pets';
 import type { PetFavor } from '../data/schema';
@@ -404,6 +405,9 @@ export type GameEvent =
   /** 좌판 들고 튀기가 끝났다(M9-111). paid = 튕겨 준 엿값 / 장부에 적었다. mine = 지금 걸린 그림이 내 말대로 */
   | { type: 'folk/stalled'; paid: number }
   | { type: 'folk/paged'; mine: boolean }
+  /** 달래와 저녁의 일을 마쳤다 / 저녁 국을 먹었다. healed = 나은 펫의 수(M9-76) */
+  | { type: 'together/did'; id: EveId }
+  | { type: 'together/fed'; healed: number }
   /** 온천 알까기를 이겼다(M9-117). full = 창고가 차서 선물을 못 받았다 */
   | { type: 'flick/prize'; first: boolean; item: string | null; full: boolean }
   /** 언 강의 방을 이겼다. item = 곰이 그날 낚은 물고기 */

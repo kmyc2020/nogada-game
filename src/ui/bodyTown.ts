@@ -11,6 +11,15 @@ export const townSays: Readonly<Record<string, Lines>> = {
     honey: '거기 손자국. 거기도.',
     toot: '…창문 좀 열게요.',
   },
+  // 말을 놓은 뒤(M9-76)
+  'neighbor.dallae.close': {
+    fire: '잠깐 그대로 있어! 고구마 가져올게.',
+    dough: '콩고물 어디 뒀더라.',
+    puff: '내려와. 빨래 걷어야 돼.',
+    ice: '주막 바닥은 안 돼!',
+    honey: '거기 손자국. 거기도. 다 네 거야.',
+    toot: '…너 당분간 밖에 앉아.',
+  },
   'neighbor.moru': {
     fire: '풀무보다 낫군. 내일도 그걸 먹게.',
     dough: '두드리면 늘어나는 건 쇠도 그렇지.',

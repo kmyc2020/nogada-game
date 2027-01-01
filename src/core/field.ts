@@ -12,6 +12,8 @@ import { gearInUse, wearByFight, type FightKind } from './repair';
 import type { DoorDef, FieldDef, GameData } from '../data';
 import type { RoadRoll } from '../data/schema';
 import type { RejectReason } from './events';
+import { BOX } from './together';
+import { togetherData } from '../data/together';
 import { bossTired, foodHeal, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
 import { lostItemAt } from './neighbors';
@@ -172,6 +174,12 @@ export const fieldNow = (state: GameState, data: GameData): FieldDef | null =>
 
 export const maxHpOf = (state: GameState, data: GameData): number =>
   Math.round(statValue(state, data, STAT.combatHp) * (1 + boonSum(state, data, 'hp')));
+
+/** 허리춤에서 꺼내 먹은 것이 낫게 하는 체력. 달래의 도시락은 늘 절반(M9-76) */
+export const healOf = (state: GameState, data: GameData, itemId: string): number =>
+  itemId === BOX
+    ? maxHpOf(state, data) * togetherData.box
+    : foodHeal(data, itemId) * foodMulOf(state, data);
 
 /** 먹은 것이 낫게 하는 양의 배율 */
 export const foodMulOf = (state: GameState, data: GameData): number =>
@@ -452,7 +460,7 @@ export function applyFight(
   if (bombs > 0 && !eat(data.jobs.explore.params.bombItem, bombs)) return 'invalid-result';
   out.bombs -= bombs;
   // 먹고 나은 만큼은 더 맞은 것이다
-  const healed = eaten.reduce((n, id) => n + foodHeal(data, id), 0) * foodMulOf(draft, data);
+  const healed = eaten.reduce((n, id) => n + healOf(draft, data, id), 0);
   const hurt = (out.hp + healed - hp) / maxHpOf(draft, data);
   // 무기는 손에 든 그대로다. 이겨야 손에 익는다
   const style = gearInUse(draft, data, data.jobs.explore.toolSlot)?.style;

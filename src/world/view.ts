@@ -50,6 +50,8 @@ import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
 import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
 import { caseHere } from '../core/cases';
+import { eveNow, innMarks } from '../core/together';
+import { togetherData } from '../data/together';
 import { FIRST_PAGE, folkCall, sillyStall, stallCalls, treeGrowth } from '../core/folk';
 import { folkData } from '../data/folk';
 import { madeKey, rivalNow } from '../core/rivals';
@@ -606,6 +608,9 @@ export function todaysGoal(
       placeId: `@${folkData.stall.neighbor}`,
     };
   if (folkCall(state)) return { emoji: '🤫', name: '누가 부르는 소리', placeId: FOLK_GOAL };
+  // 달래가 기다리는 것도 그날 저녁뿐이다(M9-76)
+  if (eveNow(state, data))
+    return { emoji: '🍲', name: '달래와 저녁의 일', placeId: togetherData.place };
   const def = happeningHere(state, data);
   if (!def || isHappeningDone(state, data)) {
     // 이어지는 사건은 기다려 주므로 오늘의 일 다음이다
@@ -669,13 +674,15 @@ export function worldView(state: GameState, data: GameData): WorldView {
                   ? TODO_MARK[next.todo.kind]
                   : today && isTodaysPlace(state, data, place)
                     ? today.emoji
-                    : type === 'hall' && courtCalls(state, data)
-                      ? '⚖️'
-                      : place.window.type === 'watch' && night === 0 && state.watch.won !== day
-                        ? '🌑'
-                        : fresh.has(place.id)
-                          ? TODO_MARK.fresh
-                          : null,
+                    : type === 'inn' && eveNow(state, data)
+                      ? '🍲'
+                      : type === 'hall' && courtCalls(state, data)
+                        ? '⚖️'
+                        : place.window.type === 'watch' && night === 0 && state.watch.won !== day
+                          ? '🌑'
+                          : fresh.has(place.id)
+                            ? TODO_MARK.fresh
+                            : null,
     };
   }
   const soar = soarOf(state, data);
@@ -776,6 +783,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       put: call && folkCall(state)!.put,
       silly: regionId === folkData.stall.region ? sillyStall(state) : 0,
       page: state.folk.pages[FIRST_PAGE]?.mine ?? null,
+      inn: regionId === togetherData.region ? innMarks(state) : null,
       tree: regionId === folkData.wall.region ? treeGrowth(state, data) : null,
       bear: regionId === riverData.region && bearFriend(state) ? riverJunk(state.clock.day) : null,
       bat: regionId === riverData.region && batFriend(state),

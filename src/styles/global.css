@@ -4256,3 +4256,20 @@ button.names__row {
   border-color: #c2822b;
   background: rgb(240 190 90 / 35%);
 }
+
+/* 달래 주막의 저녁(M9-76). 넓으면 그림 옆에, 좁으면 그림 아래에 */
+.eve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: flex-start;
+}
+.eve > * {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+.eve__room {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+}

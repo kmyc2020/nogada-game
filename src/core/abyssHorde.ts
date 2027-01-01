@@ -19,9 +19,8 @@ import type { DuelTalents } from './duel';
 import type { BodyId } from './body';
 import type { SoulKit } from './duelSoul';
 import { fighterOf } from './fighter';
-import { foodHeal } from './explore';
 import { mightOf, type EvoKit } from './duelEvo';
-import { maxHpOf } from './field';
+import { healOf, maxHpOf } from './field';
 import { meNow, squadNow } from './mates';
 import type { MateDef } from './duelMate';
 import type { GameState } from './state';
@@ -130,7 +129,7 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
     wide: boonSum(state, data, 'range') > 0,
     foods: out!.belt.map((itemId) => ({
       itemId,
-      heal: ((foodHeal(data, itemId) * fighter.foodMul) / maxHp) * 100,
+      heal: (healOf(state, data, itemId) / maxHp) * 100,
     })),
     mates: (squad?.mates ?? []).flatMap(({ def, hp, down }, i) =>
       down

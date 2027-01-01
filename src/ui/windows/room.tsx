@@ -1,4 +1,7 @@
 /** 걸어 다니는 우리 집(M9-40b): 들어가는 단추와 방 안 화면, 집 넓히기. 놓는 규칙은 core/homeRoom.ts */
+import { isClose } from '../../core/together';
+import { togetherData } from '../../data/together';
+import { closer } from '../dallaeText';
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { roomPieces, type RoomPiece } from '../../core/fair';
@@ -87,9 +90,12 @@ function Above({ children }: { children: preact.ComponentChildren }) {
 function guestLine(state: GameState, id: string, placed: RoomPiece[]): string {
   const { day } = state.clock;
   const piece = placed[day % Math.max(1, placed.length)];
-  if (piece && day % 2 === 0) return t.seen[(day / 2) % t.seen.length]!(piece.name);
   const lines = t.lines[id] ?? [];
-  return lines[(day >> 1) % Math.max(1, lines.length)] ?? '';
+  const own = closer(state, lines[(day >> 1) % Math.max(1, lines.length)] ?? '');
+  // 말을 놓은 달래는 집에 와서도 반말이다
+  if (piece && day % 2 === 0 && !(id === togetherData.neighbor && isClose(state)))
+    return t.seen[(day / 2) % t.seen.length]!(piece.name);
+  return own;
 }
 
 function HomeRoom(p: {

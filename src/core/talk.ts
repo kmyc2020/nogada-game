@@ -2,6 +2,8 @@
  * 마을 사람의 말(M9-40d, IDEAS 27가). 사람마다 말투가 있고, 지금 맞는 말부터 한다.
  * 고르는 차례: 며칠 안에 듣지 않은 말 → 오늘·어제의 일 > 철·펫·때 > 오래가는 것 > 아무 때나 → 그 안에서 난수.
  */
+import { togetherData } from '../data/together';
+import { isClose } from './together';
 import { evoShown } from './evolve';
 import type { GameData } from '../data';
 import { nicknameById, OVERHEARD, VOICES, WALKERS } from '../data/talk';
@@ -159,6 +161,10 @@ const fill = (text: string, words: Record<string, string>): string =>
 const speakerOf = (state: GameState, who: string | number): string =>
   typeof who === 'string' ? who : (WALKERS[state.player.regionId]?.[who] ?? '');
 
+/** 달래는 말을 놓은 뒤로 다른 말을 한다(M9-76) */
+const voiceOf = (state: GameState, id: string) =>
+  VOICES[id === togetherData.neighbor && isClose(state) ? `${id}.close` : id];
+
 export interface Said {
   key: string;
   text: string;
@@ -235,7 +241,7 @@ export function pickSay(
   idle: readonly string[] = [],
 ): Said | null {
   const speaker = speakerOf(state, who);
-  const voice = VOICES[speaker];
+  const voice = voiceOf(state, speaker);
   if (!voice) return null;
   const pets = companions(state, data);
   const c: Ctx = { state, data, who: speaker, pets, ...dayLog(state) };
@@ -263,6 +269,6 @@ export function pickSay(
 /** 별명을 달고 찾아가면 창에서 부르는 말. 달지 않았으면 null */
 export function callOf(state: GameState, id: string): string | null {
   const name = nicknameById(state.talk.name)?.name;
-  const call = VOICES[id]?.call;
+  const call = voiceOf(state, id)?.call;
   return name && call ? fill(call, { name }) : null;
 }

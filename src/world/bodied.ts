@@ -55,7 +55,13 @@ export function townLand(
 
 export function createTownBody(
   id: BodyId,
-  host: { def: RegionMap; r: number; me: Point & { dir: number; moving: boolean } },
+  /** close: 달래와 말을 놓았다 */
+  host: {
+    def: RegionMap;
+    r: number;
+    me: Point & { dir: number; moving: boolean };
+    close?: boolean;
+  },
 ) {
   const { def, r, me } = host;
   const fx = createFx();
@@ -141,7 +147,9 @@ export function createTownBody(
         fx.flame({ x: me.x, y: me.y - 6 }, Math.atan2(best.y - me.y, best.x - me.x));
       }
       const list = strangersSay[id];
-      const text = (best.id && townSays[best.id]?.[id]) || list[turn++ % list.length]!;
+      const text =
+        (best.id && (townSays[host.close ? `${best.id}.close` : ''] ?? townSays[best.id])?.[id]) ||
+        list[turn++ % list.length]!;
       mine = { who: best, text, until: now + SAY_MS };
       return mine;
     },

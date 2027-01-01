@@ -1,0 +1,89 @@
+/**
+ * 달래와 함께하는 저녁의 일(M9-76, design/START.md §4): 불 지피기 → 소금 붓기 → 의자 고치기 → 씨름꾼 쫓아내기.
+ * 첫 부탁(고기 네 마리)을 들어준 뒤로 하루에 하나씩. 져도 잃는 것이 없고, 그날 저녁에 몇 번이고 다시 한다.
+ */
+import type { GameData } from '../data';
+import { togetherData, type Eve, type EveId } from '../data/together';
+import type { FavorDef } from '../data/schema';
+import { favorCounts, neighborRecord } from './neighbors';
+import type { GameState } from './state';
+
+export interface TogetherState {
+  /** 마친 일 → 그날 */
+  done: Record<string, number>;
+  /** 저녁 국을 마지막으로 먹은 날, 아침 도시락을 마지막으로 먹은 날 */
+  soup: number;
+  box: number;
+}
+export const NEW_TOGETHER: TogetherState = { done: {}, soup: 0, box: 0 };
+
+/** 허리춤에 든 달래의 도시락. 창고의 물건이 아니다 */
+export const BOX = 'box';
+
+export const isEveDone = (state: GameState, id: EveId): boolean =>
+  state.together.done[id] !== undefined;
+
+/** 그 일에 쓸 것을 건네는 부탁으로 본다(섞어 내고, 오래된 것부터) */
+export const eveFavor = (eve: Eve): FavorDef => ({
+  ask: '',
+  thanks: '',
+  needs: eve.needs ? [{ items: [...eve.needs.items], qty: eve.needs.qty }] : [],
+});
+
+export interface NextEve {
+  eve: Eve;
+  /** now = 지금 시작 / evening = 저녁에 / tomorrow = 오늘 일은 끝났다, 다음 저녁에 */
+  when: 'now' | 'evening' | 'tomorrow';
+  /** 쓸 것을 가진 수. needs가 없으면 0 */
+  have: number;
+  ready: boolean;
+}
+
+/** 다음 저녁의 일. 아직 첫 부탁을 안 들어줬거나 다 했으면 null */
+export function nextEve(state: GameState, data: GameData): NextEve | null {
+  const { neighbor, region, fromDay, hour, eves } = togetherData;
+  if (state.player.regionId !== region || neighborRecord(state, neighbor).step < 1) return null;
+  const eve = eves.find((e) => !isEveDone(state, e.id));
+  if (!eve) return null;
+  const { clock, together } = state;
+  const last = Math.max(0, ...Object.values(together.done));
+  const have = eve.needs ? favorCounts(state, data, eveFavor(eve))[0]! : 0;
+  const when =
+    clock.day < fromDay || last >= clock.day ? 'tomorrow' : clock.hour < hour ? 'evening' : 'now';
+  return { eve, when, have, ready: when === 'now' && have >= (eve.needs?.qty ?? 0) };
+}
+
+/** 지금 주막에서 바로 시작할 수 있는 일 */
+export function eveNow(state: GameState, data: GameData): EveId | null {
+  if (state.fields.out || state.jobs.active) return null;
+  const next = nextEve(state, data);
+  return next?.ready ? next.eve.id : null;
+}
+
+/** 저녁마다 솥에 국이 있다. 불을 지핀 뒤로 하루 한 그릇 */
+export const soupReady = (state: GameState): boolean =>
+  isEveDone(state, 'fire') &&
+  !state.fields.out &&
+  state.player.regionId === togetherData.region &&
+  state.clock.hour >= togetherData.hour &&
+  state.together.soup < state.clock.day;
+
+/** 오늘 아침에 받은 도시락이 아직 있다. 소금을 부은 이튿날부터 */
+export const hasBox = ({ together, clock }: GameState): boolean =>
+  (together.done.salt ?? clock.day) < clock.day && together.box < clock.day;
+
+/** 달래와 말을 놓았다 */
+export const isClose = (state: GameState): boolean => isEveDone(state, 'brawl');
+
+/** 저녁 일이 주막 밖에 남긴 것. 아직 없으면 null. 손님은 저녁에만 앉아 있다 */
+export interface InnMarks {
+  chairs: boolean;
+  guests: number;
+  hole: boolean;
+}
+export function innMarks(state: GameState): InnMarks | null {
+  if (!isEveDone(state, 'fire')) return null;
+  const chairs = isEveDone(state, 'chair');
+  const evening = state.clock.hour >= togetherData.hour;
+  return { chairs, guests: !evening ? 0 : chairs ? 4 : 2, hole: isEveDone(state, 'brawl') };
+}

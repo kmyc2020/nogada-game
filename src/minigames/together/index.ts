@@ -36,6 +36,8 @@ export interface BrawlResult {
   best: number;
   falls: number;
   soups: number;
+  /** 어느 손님까지 왔나(0~2). 진 자리부터 다시 할 때 쓴다 */
+  wave: number;
   won: boolean;
 }
 type Talker = 'foe' | 'dallae' | 'me';
@@ -86,6 +88,7 @@ export function createBrawlScene(
     best: s.best,
     falls: s.falls,
     soups: s.soups,
+    wave: s.wave,
     won,
   });
   const jolt = (ms: number, k: number) => {

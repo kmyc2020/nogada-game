@@ -7,6 +7,7 @@ import { LockedRival, RivalNotice } from '../windows/rival';
 import { useGame, useGameContext } from '../../store/useGame';
 import { outfitForJob } from '../../core/outfit';
 import { petsOf } from '../../core/pets';
+import { nextEve } from '../../core/together';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
 import { close } from '../router';
 import { text } from '../text.ko';
@@ -141,6 +142,8 @@ export function PlaceWindow({ place }: { place: Place }) {
     const tip = windowText.firstVisit[place.window.type];
     const key = `place:${place.window.type}`;
     if (!tip || locked || hasSeenGuide(store, key)) return null;
+    // 달래의 저녁 일이 기다리면 그것부터. 씨름판 안내는 다음에
+    if (place.window.type === 'inn' && nextEve(state, data)) return null;
     markGuideSeen(store, key);
     return tip;
   });

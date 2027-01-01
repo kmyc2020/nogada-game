@@ -9,6 +9,7 @@ import { withHow } from '../howText';
 import { petLook, petName, petOf, soarOf } from '../../core/pets';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
+import { closer } from '../dallaeText';
 import { withJosa } from '../format';
 import { spaText as t, STORIES } from '../spaText';
 import { useSay, type WindowProps } from '../village/kit';
@@ -158,7 +159,7 @@ export function SpaWindow({ state, data }: WindowProps) {
               sound: p.def.sound,
             })),
             guest: { name: guest.name, look: guest.look },
-            story: story.lines,
+            story: story.lines.map((x) => closer(state, x)),
             night: state.clock.hour >= 18,
           }}
           labels={t.labels}

@@ -5,6 +5,7 @@
  * 쓰러지거나 주문서로 돌아오면 짐도 떠나온 마을로 돌아온다. 짐을 다 잃는 일은 없다.
  */
 import { soarOf } from './pets';
+import { BOX } from './together';
 import type { DoorDef, GameData, RoadEventId } from '../data';
 import { seasonOf } from './calendar';
 import type { RejectReason } from './events';
@@ -232,7 +233,8 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
       ];
     }
     case 'raccoons': {
-      const food = out.belt[0];
+      // 도시락은 너구리에게 주지 않는다
+      const food = out.belt.find((id) => id !== BOX);
       return [
         choice('fight', { minutes: params.fightMin }),
         choice('feed', {

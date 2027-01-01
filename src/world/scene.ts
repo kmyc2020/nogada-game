@@ -293,7 +293,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (worn?.id === (id ?? undefined) && worn?.def === def) return;
     const was = worn;
     if (was?.def === def) was.stop();
-    worn = id && bodyArt ? bodyArt.createTownBody(id, { def, r: cfg.radius, me }) : null;
+    worn =
+      id && bodyArt
+        ? bodyArt.createTownBody(id, { def, r: cfg.radius, me, close: !!view.folk.inn?.hole })
+        : null;
     if (!was || id || was.def !== def) return;
     stop();
     const [x, y] = def.spawn;
@@ -1113,7 +1116,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         items.push(...courtArt.courtItems(g, view.court, calm ? 0 : now, lit, view.marketDay));
     }
     const f = view.folk;
-    if (f.manor || f.bear || f.bat || f.smelt || f.giant || f.snowman || f.dock) {
+    if (f.manor || f.bear || f.bat || f.smelt || f.giant || f.snowman || f.dock || f.inn) {
       askFolk(() => paused && draw());
       const { folk } = view;
       if (folkArt)

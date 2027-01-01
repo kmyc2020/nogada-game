@@ -32,6 +32,7 @@ import { rivalNow } from '../../core/rivals';
 import { formatMoney } from '../format';
 import { BACKED, backText as tb } from '../tradeText';
 import { text } from '../text.ko';
+import { closer } from '../dallaeText';
 import { Chip, itemEmoji, lotGrade, lotName, Tile, Tiles } from '../village/kit';
 
 const t = text.village.neighbor;
@@ -243,6 +244,13 @@ function TalkDialog({ id, onClose, onDuel }: { id: string; onClose(): void; onDu
   const toNext = data.neighbors.bond.hearts.find((min) => min > bond);
   const { reward } = def;
   const call = callOf(state, id);
+  const lines = isNeighborDone(state, def) ? def.friend : def.later;
+  const line =
+    talk?.kind === 'helped'
+      ? talk.favor.thanks
+      : talk?.kind === 'shown'
+        ? talk.line
+        : (heart?.text ?? favor?.ask ?? lines.map((x) => closer(state, x)).join(' '));
   return (
     <Dialog label={def.name} testId="neighbor" onClose={onClose}>
       <div class="talk">
@@ -265,17 +273,7 @@ function TalkDialog({ id, onClose, onDuel }: { id: string; onClose(): void; onDu
             <br />
           </>
         )}
-        {talk?.kind === 'helped'
-          ? talk.favor.thanks
-          : talk?.kind === 'shown'
-            ? talk.line
-            : heart
-              ? heart.text
-              : favor
-                ? favor.ask
-                : isNeighborDone(state, def)
-                  ? def.friend.join(' ')
-                  : def.later.join(' ')}
+        {closer(state, line)}
       </p>
       {heart?.gift && (
         <Gift emoji="🎁" name={heart.gift.name}>

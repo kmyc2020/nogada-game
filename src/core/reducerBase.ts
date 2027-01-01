@@ -35,6 +35,7 @@ import { changeReputation, reputationTier } from './reputation';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
 import { applyCare, moonGrow, pollinate } from './farm';
 import { isGreat, canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
+import { BOX, hasBox } from './together';
 import { mendGear, mendTool, payRepair } from './repair';
 import { isCraftedItem, recordCraftSale } from './workshop';
 import { cargoVolume } from './region';
@@ -453,7 +454,8 @@ function setOut(
   draft.fields.out = {
     at: to,
     hp: maxHpOf(before, data),
-    belt: [...pack.foods],
+    // 달래의 도시락은 맨 나중에 먹는다
+    belt: [...pack.foods, ...(hasBox(before) ? [BOX] : [])],
     bombs: pack.bombs,
     pack,
     bag: {},

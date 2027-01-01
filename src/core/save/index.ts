@@ -6,6 +6,7 @@
  *   불러오기  형식 판별 → (코드) 체크섬 → 압축 해제 → JSON → 봉투 검증 → 마이그레이션 → 상태 검증 → 데이터 참조 검사
  */
 import { petForms } from '../pets';
+import { BOX } from '../together';
 import { dayEndOf } from '../time';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import * as z from 'zod/mini';
@@ -112,7 +113,7 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     if (!data.fieldById[out.at]) problems.push(`필드 ${out.at}`);
     for (const id of [
       ...Object.keys(out.bag),
-      ...out.belt,
+      ...out.belt.filter((id) => id !== BOX),
       ...Object.keys(out.used),
       ...out.load.map((l) => l.itemId),
       ...out.haul.map((l) => l.itemId),

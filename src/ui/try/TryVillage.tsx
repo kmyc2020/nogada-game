@@ -36,6 +36,7 @@ import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
 import { CASES } from '../../core/courtCases';
+import { togetherData } from '../../data/together';
 import { folkData } from '../../data/folk';
 import { FIRST_PAGE, STALL_TALE } from '../../core/folk';
 import { installTestHooks, walkWorldTo } from '../testHooks';
@@ -1279,6 +1280,31 @@ const bodyTry = (id: string): Preset => ({
   },
 });
 
+/** 달래와 저녁의 일(M9-76). 그날 저녁, 쓸 것을 들고 주막 창이 열린 채. after = 넷을 다 마친 뒤 달래 앞 */
+const eveTry = (id: string): Preset => {
+  const { eves, neighbor, place, hour, fromDay } = togetherData;
+  const at = eves.findIndex((e) => id.endsWith(e.id));
+  const after = id.endsWith('after');
+  const now = after ? eves.length : Math.max(0, at);
+  return {
+    place: after ? '' : place,
+    ...(after && { visit: neighbor }),
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g1';
+      s.player.money = 300;
+      s.clock.day = fromDay + now;
+      s.clock.hour = hour;
+      s.neighbors[neighbor] = { step: 1, heard: 2, day: 1, bond: 5, told: 0, shown: [] };
+      eves.slice(0, now).forEach((e, i) => (s.together.done[e.id] = fromDay + i));
+      const needs = eves[now]?.needs;
+      if (needs) addToInventory(s.inventory, needs.items[0]!, needs.qty);
+      const pup = addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 5) });
+      pup.hp = 0.3;
+      s.pets.with = [pup.no];
+    },
+  };
+};
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
@@ -1290,13 +1316,15 @@ export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string 
           ? feteTry(fieldId!, data)
           : fieldId?.startsWith('court')
             ? courtTry(fieldId)
-            : fieldId === 'night'
-              ? nightTry
-              : (fieldId?.startsWith('affair.')
-                  ? affair
-                  : fieldId?.startsWith('note')
-                    ? noteTry
-                    : today)(fieldId ?? '', data));
+            : fieldId?.startsWith('eve')
+              ? eveTry(fieldId)
+              : fieldId === 'night'
+                ? nightTry
+                : (fieldId?.startsWith('affair.')
+                    ? affair
+                    : fieldId?.startsWith('note')
+                      ? noteTry
+                      : today)(fieldId ?? '', data));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);

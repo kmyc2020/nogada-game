@@ -20,6 +20,7 @@ import type { FetePlan } from '../../minigames/fete';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
+import { closer } from '../dallaeText';
 import { FEAST_LINES, feastText as t } from '../feastText';
 import { FETE_LABELS, feteText } from '../feteText';
 import { formatMoney } from '../format';
@@ -48,7 +49,7 @@ function scenePlan(state: GameState, data: GameData, { plan, guests }: Party): F
     kind: plan.play,
     people: guests.map((id) => {
       const { name, look } = data.neighborById[id]!;
-      return { name, look, line: guestLine(data, id, plan) };
+      return { name, look, line: closer(state, guestLine(data, id, plan)) };
     }),
     pets: state.pets.with.slice(0, 4).flatMap((no) => {
       const p = petOf(state, data, no);
@@ -256,7 +257,7 @@ function FeastEnd({ state, data, party, onClose }: P & { party: Party; onClose()
           <ul class="plain-list stack stack--tight">
             {words.map((n) => (
               <li key={n.id}>
-                {n.emoji} <strong>{n.name}</strong> “{FEAST_LINES[n.id]!.missed}”
+                {n.emoji} <strong>{n.name}</strong> “{closer(state, FEAST_LINES[n.id]!.missed)}”
               </li>
             ))}
           </ul>

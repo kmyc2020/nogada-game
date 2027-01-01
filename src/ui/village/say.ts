@@ -4,6 +4,7 @@ import { pickOverheard, pickSay, sayKey } from '../../core/talk';
 import type { GameData } from '../../data';
 import type { GameState } from '../../core/state';
 import type { GameStore } from '../../store/gameStore';
+import { closer } from '../dallaeText';
 import { moodOf, MOODS, PICKS, TALK_RIGHT, TALK_WRONG } from '../courtText';
 
 /** 고른 뒤 이만큼은 바라던 이웃이 그 이야기를 한다(M9-40h) */
@@ -41,12 +42,13 @@ export function sayTo(
 ): string | null {
   const def = typeof who === 'string' ? data.neighborById[who] : undefined;
   const always = new Set(def ? [...def.later, ...def.friend] : []);
+  const own = (x: string) => closer(game.getState(), x);
   const said = pickSay(
     game.getState(),
     data,
     who,
-    [...courtSays(game.getState(), data, who), ...list.filter((x) => !always.has(x))],
-    list.filter((x) => always.has(x)),
+    [...courtSays(game.getState(), data, who), ...list.filter((x) => !always.has(x))].map(own),
+    list.filter((x) => always.has(x)).map(own),
   );
   // 말투가 없는 사람이면 있던 말을 차례로 한다
   if (!said) {

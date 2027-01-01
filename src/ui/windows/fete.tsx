@@ -9,6 +9,7 @@ import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import type { FetePlan, FeteResult } from '../../minigames/fete';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
+import { closer } from '../dallaeText';
 import { Dialog } from '../components/Dialog';
 import { BIRTHDAYS, birthdayText as tb, FETE_LABELS, FETE_LINES, feteText as t } from '../feteText';
 import { Chip, itemEmoji, Tile, Tiles, useSay, type WindowProps } from '../village/kit';
@@ -21,7 +22,7 @@ export function fetePlan(state: GameState, data: GameData, fete: FeteDef): FeteP
     people: data.neighbors.people.map(({ id, name, look }) => ({
       name,
       look,
-      line: FETE_LINES[id]?.[fete.kind] ?? fete.news,
+      line: closer(state, FETE_LINES[id]?.[fete.kind] ?? fete.news),
     })),
     pets: state.pets.with.slice(0, CREW).flatMap((no) => {
       const p = petOf(state, data, no);
@@ -249,7 +250,7 @@ export function BirthdayDialog(p: { def: NeighborDef; onTalk(): void; onClose():
       <h2 class="dialog__title center">{tb.title(def.name)}</h2>
       <Party def={def} gift={gave?.emoji ?? null} />
       <p class="talk__say" role="status" data-testid="birthday-say">
-        {gave ? gave.line : words.hello}
+        {closer(state, gave ? gave.line : words.hello)}
       </p>
       {gave ? (
         <p class="center">

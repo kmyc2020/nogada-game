@@ -271,11 +271,13 @@ import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
+import { BOX, eveFavor, eveNow, soupReady } from './together';
+import { togetherData } from '../data/together';
 import { FIRST_PAGE, folkCall, STALL_TALE, stallCalls, WALL_TALE } from './folk';
 import { MADE_KINDS, markLost, markWon, rivalNow } from './rivals';
 import { folkData } from '../data/folk';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
-import { foodHeal, trailRecord } from './explore';
+import { trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
 import {
   ABYSS_BOSS,
@@ -299,7 +301,7 @@ import {
 import { denOf } from './abyssDens';
 import {
   applyFight,
-  foodMulOf,
+  healOf,
   type FightResult,
   doorBeaten,
   doorBoss,
@@ -406,6 +408,10 @@ function endDay(draft: GameState, ctx: HandlerContext): void {
 
 /** 창고에서 꺼내 쓰고 쓴 것으로 적는다 */
 const eatFrom = (draft: GameState, data: GameData) => (itemId: string, qty: number) => {
+  if (itemId === BOX) {
+    draft.together.box = draft.clock.day;
+    return true;
+  }
   if (!removeFromInventory(draft.inventory, itemId, qty, (l) => usableLot(data, l))) return false;
   const { used } = draft.fields.out!;
   used[itemId] = (used[itemId] ?? 0) + qty;
@@ -1713,7 +1719,10 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (foodValue(data, pet, itemId) <= 0) return ctx.reject('pet-dislikes');
     if (!eatFrom(draft, data)(itemId, 1)) return ctx.reject('not-enough-items');
     // 먹이로 준 것이 허리춤에 있던 마지막 하나면 허리춤에서도 뺀다
-    out.belt = packable(draft, data, { foods: out.belt, bombs: 0 }).foods;
+    out.belt = [
+      ...packable(draft, data, { foods: out.belt, bombs: 0 }).foods,
+      ...out.belt.filter((id) => id === BOX),
+    ];
     today.fed = true;
     const friend = giveGift(draft, data, pet.id);
     out.met.push({ petId: pet.id, friend });
@@ -1779,10 +1788,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (!itemId || out.hp >= max) return ctx.reject('nothing-here');
     if (!eatFrom(draft, data)(itemId, 1)) return ctx.reject('not-enough-items');
     out.belt.shift();
-    const heal = Math.min(
-      max - out.hp,
-      Math.round(foodHeal(data, itemId) * foodMulOf(before, data)),
-    );
+    const heal = Math.min(max - out.hp, Math.round(healOf(before, data, itemId)));
     out.hp += heal;
     ctx.emit({ type: 'field/ate', itemId, heal });
   },
@@ -1848,7 +1854,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (out.abyss && out.abyss.trial !== null) return ctx.reject('nothing-here');
     endDay(draft, ctx);
     const pack = packable(draft, data, out.pack);
-    out.belt = pack.foods;
+    out.belt = [...pack.foods, ...out.belt.filter((id) => id === BOX)];
     out.bombs = pack.bombs;
     out.hp = maxHpOf(draft, data);
     openField(draft, current(draft), data, field);
@@ -3211,6 +3217,20 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       seen: [...new Set([...(past?.seen ?? []), ...seen])].slice(0, 40),
     };
     ctx.emit({ type: 'folk/paged', mine: now });
+  },
+  'together/done': (draft, { id }, ctx) => {
+    const now = eveNow(ctx.before, ctx.data);
+    if (!now || now !== id) return ctx.reject('nothing-here');
+    giveFavor(draft, ctx.data, eveFavor(togetherData.eves.find((e) => e.id === now)!));
+    draft.together.done[now] = ctx.before.clock.day;
+    ctx.emit({ type: 'together/did', id: now });
+  },
+  'together/soup': (draft, _action, ctx) => {
+    if (!soupReady(ctx.before)) return ctx.reject('nothing-here');
+    draft.together.soup = ctx.before.clock.day;
+    const hurt = draft.pets.owned.filter((p) => p.hp > 0 && p.hp < 1);
+    for (const p of hurt) p.hp = 1;
+    ctx.emit({ type: 'together/fed', healed: hurt.length });
   },
   'rival/won': (draft, { id, made }, ctx) => {
     const { before, data } = ctx;
