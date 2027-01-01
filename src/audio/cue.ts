@@ -38,6 +38,8 @@ export type Cue =
   | 'bubble'
   | 'thud'
   | 'grab'
+  /** 강아지가 한 번 짖는다 */
+  | 'woof'
   /** 얼음 기둥의 다섯 음 */
   | 'ice0'
   | 'ice1'
@@ -50,6 +52,8 @@ export type Ground = 'village' | 'wood' | 'shore' | 'mist' | 'cave' | 'night' | 
 export interface Place {
   ground: Ground;
   sea: number;
+  /** 뒤에서 덮쳐 오는 눈사태가 얼마나 가까운가(0~1). 끊기지 않고 깔린다 */
+  slide?: number;
 }
 export interface Sky {
   weather: string;
@@ -73,7 +77,12 @@ let base: Place = { ground: 'village', sea: 0 };
 let over: Place | null = null;
 let sky: Sky = { weather: 'weather.clear', hour: 10, season: '' };
 
-const tune = () => speaker?.tune(over ?? base, sky);
+let held = false;
+
+const tune = () => {
+  const place = over ?? base;
+  speaker?.tune(held ? { ...place, slide: 0 } : place, sky);
+};
 
 export const cue = (name: Cue, up = 0): void => speaker?.cue(name, up);
 export const hushNature = (on: boolean): void => speaker?.hush?.(on);
@@ -81,6 +90,12 @@ export const refreshSound = (): void => speaker?.refresh();
 
 export function plugSpeaker(next: Speaker): void {
   speaker = next;
+  tune();
+}
+/** 판을 멈춘 동안에는 뒤쫓아 오는 눈사태도 그친다 */
+export function holdSlide(on: boolean): void {
+  if (held === on) return;
+  held = on;
   tune();
 }
 /** 마을에서 서 있는 곳 */

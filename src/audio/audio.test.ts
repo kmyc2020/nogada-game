@@ -25,6 +25,12 @@ describe('자연 소리(M9-03)', () => {
       expect(calls.thunder).toBeUndefined();
     }
   });
+  it('눈사태는 깔리는 소리로만 들리고, 그 판을 나가면 그친다', () => {
+    const at = (slide?: number) =>
+      natureOf({ ground: 'snow', sea: 0, ...(slide ? { slide } : {}) }, sky('weather.clear')).beds;
+    expect(at(1).slide).toBeGreaterThan(at(0.3).slide);
+    expect(at().slide).toBe(0);
+  });
   it('물가에 다가갈수록 파도가 커진다', () => {
     const areas = [{ kind: 'sea', x: 0, y: 900, w: 960, h: 260 }];
     const at = (y: number) => seaNear(areas, { x: 300, y });

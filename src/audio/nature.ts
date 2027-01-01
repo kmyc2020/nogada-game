@@ -2,7 +2,7 @@
 import type { Place, Sky } from './cue';
 
 /** 늘 깔리는 소리. 크기는 0~1 */
-export type Bed = 'rain' | 'sea' | 'wind' | 'stream';
+export type Bed = 'rain' | 'sea' | 'wind' | 'stream' | 'slide';
 /** 가끔 들리는 소리. 값은 평균 몇 초에 한 번인가 */
 export type Call = 'bird' | 'gull' | 'cricket' | 'owl' | 'drip' | 'thunder' | 'cicada' | 'bubble';
 
@@ -21,8 +21,11 @@ const WIND: Record<string, number> = {
 const RAIN: Record<string, number> = { 'weather.rain': 0.7, 'weather.storm': 1 };
 const NIGHT = 18;
 
-export function natureOf({ ground, sea }: Place, { weather, hour, season }: Sky): Nature {
-  const beds: Nature['beds'] = { rain: 0, sea: 0, wind: 0, stream: 0 };
+export function natureOf(
+  { ground, sea, slide = 0 }: Place,
+  { weather, hour, season }: Sky,
+): Nature {
+  const beds: Nature['beds'] = { rain: 0, sea: 0, wind: 0, stream: 0, slide };
   if (ground === 'under') return { beds, calls: { bubble: 2.5 } };
   if (ground === 'cave') return { beds: { ...beds, stream: 0.15 }, calls: { drip: 2 } };
 

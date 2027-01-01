@@ -191,6 +191,10 @@ const CUES: Record<Cue, (o: Out) => void> = {
     puff(o, o.effects, 320, 0.2, 0.3, { type: 'lowpass' });
   },
   grab: (o) => puff(o, o.effects, 480, 0.14, 0.3, { to: 800, q: 0.8, rise: 0.02 }),
+  woof: (o) => {
+    tone(o, o.effects, 430, 0.12, 0.13, { to: 210, type: 'triangle', rise: 0.012 });
+    puff(o, o.effects, 700, 0.09, 0.08, { to: 400, rise: 0.012 });
+  },
 };
 
 const CALLS: Record<Call, (o: Out) => void> = {
@@ -247,14 +251,12 @@ const BEDS: Record<
   sea: { type: 'lowpass', hz: 520, q: 0.4, vol: 0.6, sway: 0.75, sec: 7.5 },
   wind: { type: 'bandpass', hz: 420, q: 1.6, vol: 0.6, sway: 0.6, sec: 9 },
   stream: { type: 'bandpass', hz: 1400, q: 0.8, vol: 0.12, sway: 0.2, sec: 3 },
+  slide: { type: 'lowpass', hz: 260, q: 0.3, vol: 0.28, sway: 0.25, sec: 6.5 },
 };
 
 function layBed(o: Out, bed: Bed): GainNode {
   const { ctx } = o;
   const { type, hz, q, sway, sec } = BEDS[bed];
-  const src = ctx.createBufferSource();
-  src.buffer = o.noise;
-  src.loop = true;
   const filter = ctx.createBiquadFilter();
   filter.type = type;
   filter.frequency.value = hz;
@@ -268,8 +270,20 @@ function layBed(o: Out, bed: Bed): GainNode {
   lfo.connect(depth).connect(breath.gain);
   const level = ctx.createGain();
   level.gain.value = 0;
-  src.connect(filter).connect(breath).connect(level).connect(o.nature);
-  src.start(0, Math.random() * 2);
+  // 눈사태는 놀이의 신호라 자연 소리를 꺼도 들린다. 빠르기가 다른 둘을 겹쳐 되풀이가 안 들리게 한다
+  const slide = bed === 'slide';
+  filter
+    .connect(breath)
+    .connect(level)
+    .connect(slide ? o.effects : o.nature);
+  for (const rate of slide ? [0.61, 0.83] : [1]) {
+    const src = ctx.createBufferSource();
+    src.buffer = o.noise;
+    src.loop = true;
+    src.playbackRate.value = rate;
+    src.connect(filter);
+    src.start(0, Math.random() * 2);
+  }
   lfo.start();
   return level;
 }

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { setOverPlace, type Place } from '../../audio/cue';
+import { holdSlide, setOverPlace, type Place } from '../../audio/cue';
 import type { Action } from '../../core/actions';
 import { createStage } from '../../minigames/engine/stage';
 import type { MinigameHandle, MinigameModule, ReportReply } from '../../minigames/engine/types';
@@ -55,6 +55,10 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
   const stageRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<MinigameHandle<Result> | null>(null);
   const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    holdSlide(paused);
+    return () => holdSlide(false);
+  }, [paused]);
   // 마운트 때의 값만 쓴다(판 도중 props가 바뀌어도 판을 다시 만들지 않는다)
   const initial = useRef(props);
   const onFinishRef = useRef(props.onFinish);

@@ -99,7 +99,7 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
   let jump = false;
   let parked: { x: number; y: number } | null = null;
   let boomed = 0;
-  let rumbleAt = 0;
+  let rumble = -1;
   let barked = -1;
   let bark = { at: -1e9, side: 0 };
   let bigs = 0;
@@ -276,12 +276,14 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
       barked = next.row;
       const off = next.x - r.x;
       bark = { at: r.t, side: Math.abs(off) < 26 ? 0 : Math.sign(off) };
-      if (bark.side) fx.ring('bite', 9);
+      if (bark.side) fx.ring('woof');
     }
     const close = Math.max(0, 1 - r.dist / 210);
-    if (now > rumbleAt) {
-      rumbleAt = now + 900;
-      fx.ring('roar', -14 + Math.round(close * 6));
+    // 눈사태 소리는 끊지 않고 깔아 두고, 가까워지면 커진다
+    const loud = Math.round((0.3 + close * 0.7) * 10) / 10;
+    if (loud !== rumble) {
+      rumble = loud;
+      setOverPlace({ ground: 'snow', sea: 0, slide: loud });
     }
     if (r.dist < 90 && r.t > r.hurtUntil)
       once(
