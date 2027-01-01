@@ -48,6 +48,7 @@
 | `together` 씨름꾼 쫓아내기 | M9-76a | [`jobs/brawl.md`](jobs/brawl.md) | 없음 | START 4 |
 | `lantern` 업혀 내려오는 밤 | M9-76d | [`jobs/lantern.md`](jobs/lantern.md) | 없음 | START 4 |
 | `tusk` 엄니 거는 날 | M9-76e | [`jobs/tusk.md`](jobs/tusk.md) | 없음 | START 4 |
+| `laundry` 빨래 줄다리기 | M9-76f | [`jobs/laundry.md`](jobs/laundry.md) | 없음 | START 4 |
 | `brag` 우기기 | M9-110 | [`jobs/brag.md`](jobs/brag.md) | wall 통과가 좋다 | END 2.6 |
 | `self` 사람의 진화 | M9-87 | [`jobs/self.md`](jobs/self.md) | 없음(끝 맛보기 `self.top`은 `self` 통과 뒤) | SELF 7 |
 
