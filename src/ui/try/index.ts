@@ -47,6 +47,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   chair: () => import('./TryChair').then((m) => m.TryChair),
   salt: () => import('./TrySalt').then((m) => m.TrySalt),
   laundry: () => import('./TryLaundry').then((m) => m.TryLaundry),
+  gone: () => import('./TryGone').then((m) => m.TryGone),
   tusk: () => import('./TryTusk').then((m) => m.TryTusk),
   together: () => import('./TryTogether').then((m) => m.TryTogether),
   ridge: () => import('./TryRidge').then((m) => m.TryRidge),
