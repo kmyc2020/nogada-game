@@ -52,6 +52,7 @@
 | `eve.sign` 간판 다는 날 | M9-76g | [`jobs/sign.md`](jobs/sign.md) | `laundry` | START 4 |
 | `eve.leak` 비 새는 밤 | M9-76h | [`jobs/leak.md`](jobs/leak.md) | `eve.sign` | START 4 |
 | `gone` 달래가 사라지는 아침 | M9-65 | [`jobs/gone.md`](jobs/gone.md) | 첫 5분의 마을. M9-64와 함께 게임에 | START 5 |
+| `rime` 서리 마을과 첫날 밤 | M9-64c | [`jobs/rime.md`](jobs/rime.md) | `gone` | ICE 3 |
 | `brag` 우기기 | M9-110 | [`jobs/brag.md`](jobs/brag.md) | wall 통과가 좋다 | END 2.6 |
 | `self` 사람의 진화 | M9-87 | [`jobs/self.md`](jobs/self.md) | 없음(끝 맛보기 `self.top`은 `self` 통과 뒤) | SELF 7 |
 

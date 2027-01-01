@@ -48,6 +48,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   salt: () => import('./TrySalt').then((m) => m.TrySalt),
   laundry: () => import('./TryLaundry').then((m) => m.TryLaundry),
   gone: () => import('./TryGone').then((m) => m.TryGone),
+  rime: () => import('./TryRime').then((m) => m.TryRime),
   tusk: () => import('./TryTusk').then((m) => m.TryTusk),
   together: () => import('./TryTogether').then((m) => m.TryTogether),
   ridge: () => import('./TryRidge').then((m) => m.TryRidge),
