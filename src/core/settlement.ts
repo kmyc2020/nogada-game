@@ -14,9 +14,11 @@ import { workersStep, workersWageStep } from './workers';
 import { worksMakeStep, worksMoneyStep } from './works';
 import { petSlotStep } from './pets';
 import { postStep } from './postWork';
+import { innStep } from './together';
 import { freshnessStep, type SettleStep } from './time';
 
 export const SETTLE_STEPS: readonly SettleStep[] = [
+  innStep,
   shopSalesStep,
   workersStep,
   worksMakeStep,

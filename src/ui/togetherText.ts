@@ -1,4 +1,6 @@
 /** 달래와 함께하는 일의 글(M9-76). 씨름꾼 쫓아내기와 불 지피기 첫 판 */
+import { togetherData } from '../data/together';
+
 export const brawlText = {
   title: '달래와 씨름꾼 쫓아내기',
   help: '클릭으로 치기 · 마우스로 날릴 쪽 겨누기 · 방향키로 걷기 · Shift로 구르기',
@@ -461,4 +463,80 @@ export const laundryText = {
     `남은 행주·수건 ${spare}장 · 찢은 것 ${tears}장${rides ? ` · 염소 타기 ${rides}번` : ''}`,
   retry: '이 빨래부터 다시',
   again: '처음부터',
+} as const;
+
+const { signs } = togetherData;
+/** 간판 다는 날 (M9-76g, `?try=eve.sign`) */
+export const signText = {
+  title: '간판 다는 날',
+  help: '사다리가 기우는 쪽을 ← →로 받치거나 그쪽 화면을 눌러요',
+  labels: {
+    pick: '간판에 뭐라고 쓸까?',
+    'pick.go': '이걸로!',
+    ...Object.fromEntries(signs.map((n, i) => [`name.${i + 1}`, n])),
+    'emoji.1': '🐗',
+    'emoji.2': '🌿',
+    'emoji.3': '🐟',
+    'emoji.4': '❔',
+    good: '똑바로! 뚝딱뚝딱',
+    left: '못 {nail}/3 · 망치 {hit}번 · 기회 {falls}',
+    lean1: '오른쪽을 받쳐요!',
+    'lean-1': '왼쪽을 받쳐요!',
+    again: '다시 세우는 중…',
+    nail: '못 {n}개!',
+    bump: '쿵!',
+    fall: '우당탕!',
+    'say.start': '꽉 잡아. 나 무거워. 아니, 망치가.',
+    'say.reach': '어, 어. 저기까지 손이…',
+    'say.wind': '바람! 꽉 잡아!',
+    'say.goat': '쟤가 왜 이리 뛰어와?!',
+    'say.nail1': '하나 박았고!',
+    'say.nail2': '하나만 더!',
+    'say.up1': '…안 아파. 눈물은 먼지야.',
+    'say.up2': '이번엔 진짜 꽉. 진짜로.',
+    'won.1': '다 됐다! 자, 천 벗긴다!',
+    'won.2': '…거꾸로야.',
+    'won.3': '…그냥 둬.',
+    'won.4': '고개 돌리는 사람은 손님 된다.',
+    'won.5': '…여기, {name} 돼요?',
+    'won.6': '앉아요. 목 삐기 전에.',
+    'lost.1': '…내려서 좀 쉬자. 엉덩이가 둘로 쪼개졌어.',
+    'lost.2': '그건 원래 둘이야.',
+  } as Record<string, string>,
+  ask: '이름은 네가 지어. 내가 지으면 손님이 안 와.',
+  done: '간판을 달았다!',
+  after: '처마 밑에 내가 정한 간판이 거꾸로 걸렸어요.',
+  lost: '오늘은 사다리가 이겼다',
+  tip: '기우는 쪽을 받치고, 바로 서면 손을 떼요. 계속 밀면 반대로 넘어가요.',
+  score: (falls: number) => (falls ? `사다리가 ${falls}번 넘어짐` : '한 번도 안 넘어짐'),
+} as const;
+
+/** 비 새는 밤 (M9-76h, `?try=eve.leak`) */
+export const leakText = {
+  title: '비 새는 밤',
+  help: '마우스를 움직이거나 ← →로 걸어서 솥뚜껑으로 빗물을 받아요',
+  labels: {
+    left: '남은 {n}초',
+    caught: '받은 물 {n}',
+    combo: '이어서 {n}',
+    big: '우지끈!',
+    'say.start': '뚜껑 들어! 국에 물 들어가면 그건 그냥 물이야!',
+    'say.miss': '괜찮아. 바닥도 목말랐나 봐.',
+    'say.pour': '저기 줄줄 샌다!',
+    'say.big': '저건 새는 게 아니라 쏟아지는 거잖아!',
+    'say.tune': '어? 지금 그거 노래야?',
+    'say.dance': '손님 부르면 안 되나? 이건 돈 받아야 돼.',
+    sit: '…그쳤네. 앉아. 국 식어.',
+    'spoon.1': '수저가 하나 많은데?',
+    'spoon.2': '어? …그러네. 맨날 이래. 손이 그냥 그래.',
+    'night.1': '너 처음 왔을 때, 외상 달아 준 거 후회했어. 사흘은.',
+    'night.2': '나흘째부턴 안 했고.',
+    'night.3': '내일 아침에 꼭 와. 보여 줄 거 있어.',
+    shelf: '보지 마. 내일.',
+  } as Record<string, string>,
+  done: '비가 그쳤다',
+  after: '선반에 못 보던 보자기가 놓였어요.',
+  tip: '물이 맺히는 곳을 먼저 보고 그 밑으로 가요.',
+  score: (caught: number, all: number, best: number) =>
+    `빗물 ${all}방울 가운데 ${caught}방울 · 이어서 ${best}번`,
 } as const;

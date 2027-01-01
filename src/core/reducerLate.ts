@@ -271,7 +271,7 @@ import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
-import { BOX, eveFavor, eveNow, isFetched, soothe, soupReady } from './together';
+import { BOX, eveFavor, eveNow, isFetched, soothe, soupReady, yardNow } from './together';
 import { togetherData } from '../data/together';
 import { FIRST_PAGE, folkCall, STALL_TALE, stallCalls, WALL_TALE } from './folk';
 import { MADE_KINDS, markLost, markWon, rivalNow } from './rivals';
@@ -1092,6 +1092,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       draft.pets.owned.find((p) => p.no === no)!,
       to,
     );
+    draft.together.grown ||= ctx.before.clock.day;
     ctx.emit({ type: 'pet/pup-grown', no, to, first });
   },
   'pet/tonic': (draft, _action, ctx) => {
@@ -3265,12 +3266,28 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     };
     ctx.emit({ type: 'folk/paged', mine: now });
   },
-  'together/done': (draft, { id }, ctx) => {
-    const now = eveNow(ctx.before, ctx.data);
+  'together/done': (draft, { id, sign }, ctx) => {
+    const yard = id === 'laundry' && yardNow(ctx.before);
+    const now = yard ? 'laundry' : eveNow(ctx.before, ctx.data);
     if (!now || now !== id) return ctx.reject('nothing-here');
+    if (now === 'sign') {
+      if (!sign || !Number.isInteger(sign) || sign < 1 || sign > togetherData.signs.length)
+        return ctx.reject('invalid-result');
+      draft.together.sign = sign;
+    }
     giveFavor(draft, ctx.data, eveFavor(togetherData.eves.find((e) => e.id === now)!));
     draft.together.done[now] = ctx.before.clock.day;
     ctx.emit({ type: 'together/did', id: now });
+    if (!yard) return;
+    // 염소가 밥을 얻어먹고 따라온다
+    const own = addPet(draft, ctx.data, togetherData.goat, { locked: true });
+    ctx.emit({
+      type: 'pet/joined',
+      petId: own.kind,
+      no: own.no,
+      attr: own.attr,
+      follows: draft.pets.with.slice(0, ctx.data.pets.company).includes(own.no),
+    });
   },
   'together/soup': (draft, _action, ctx) => {
     if (!soupReady(ctx.before)) return ctx.reject('nothing-here');

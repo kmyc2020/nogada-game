@@ -4,6 +4,7 @@ import { drawFigure, shadow, type Ctx } from '../../gfx/figure';
 import { drawDallae } from '../../minigames/together/art';
 import { drawChair } from '../../minigames/together/chairArt';
 import { drawApron } from '../../minigames/together/saltArt';
+import { drawBundle } from '../../minigames/together/leakArt';
 import { drawHung } from '../../minigames/together/tuskArt';
 
 export const W = 360;
@@ -23,6 +24,8 @@ export interface Room {
   chairs: boolean;
   hole: boolean;
   tusk: boolean;
+  bowl: boolean;
+  shelf: boolean;
   /** 벽에 걸린 숯 지도: 아직 없음 / 걸려 있음 / 보따리 표시 */
   map: 'none' | 'plain' | 'marked';
   night: boolean;
@@ -97,6 +100,17 @@ export function drawInnRoom(g: Ctx, r: Room, now: number): void {
   door(g, r.hole, r.night);
   if (r.tusk) drawHung(g, 225, 24, 0.8, 0.06);
   stove(g, r.fire, now);
+  if (r.bowl) {
+    shadow(g, 112, 138, 10);
+    oval(g, INK, 112, 134, 12, 6);
+    oval(g, '#c0582b', 112, 133, 10, 4.5);
+    oval(g, '#f3dcae', 112, 131.5, 7.5, 2.8);
+  }
+  if (r.shelf) {
+    box(g, INK, 146, 42, 46, 6, 2);
+    box(g, '#a06a3c', 148, 43, 42, 3, 1);
+    drawBundle(g, 169, 43, 0.66);
+  }
   if (r.map !== 'none') {
     box(g, INK, 272, 18, 66, 50, 3);
     box(g, '#eadcb8', 274, 20, 62, 46, 2);

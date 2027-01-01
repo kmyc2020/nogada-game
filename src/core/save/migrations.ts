@@ -897,6 +897,19 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     fields: { ...(s.fields as object), bundles: [] },
     together: { ...(s.together as object), carried: 0 },
   }),
+  // v82 → v83: 빨래를 문 염소와 간판(M9-76f·g). 이미 자란 강아지가 있으면 어제까지 자란 것으로 친다
+  82: (s) => {
+    const { owned } = s.pets as { owned: { kind: string; form: number }[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 83 },
+      together: {
+        ...(s.together as object),
+        grown: owned.some((p) => p.kind === 'pet.puppy' && p.form > 0) ? 1 : 0,
+        sign: 0,
+      },
+    };
+  },
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

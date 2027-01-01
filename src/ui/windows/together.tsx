@@ -3,16 +3,20 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { pickSay } from '../../core/talk';
 import {
   eveFavor,
+  eveWait,
   hasBox,
   innMarks,
   isClose,
   isEveDone,
   nextEve,
   soupReady,
+  yardNow,
 } from '../../core/together';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { togetherData, type EveId } from '../../data/together';
+import { petOf, pupOf } from '../../core/pets';
+import type { Pup } from '../../gfx/pupArt';
 import { isCalm } from '../../gfx/comfort';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
@@ -27,11 +31,14 @@ import {
   fireText,
   lanternText,
   lanternWords,
+  laundryText,
+  leakText,
   saltText,
+  signText,
   toastText,
   tuskText,
 } from '../togetherText';
-import { useSay, type WindowProps } from '../village/kit';
+import { joinedText, useSay, type WindowProps } from '../village/kit';
 import { drawInnRoom, H, W, type Room } from './innRoom';
 import { FavorNeeds } from './neighbor';
 
@@ -45,6 +52,10 @@ interface End {
   /** 진 자리. 0이면 처음부터뿐 */
   from: number;
   fromName: string;
+  /** 고른 국 이름 */
+  sign?: number;
+  /** 새 펫이 따라왔다 */
+  joined?: string;
 }
 
 function RoomArt({ room }: { room: Room }) {
@@ -74,7 +85,13 @@ function RoomArt({ room }: { room: Room }) {
 }
 
 /** 저녁의 일 한 판. from: 어디서부터 */
-function EveScene(p: { id: EveId; from: number; onEnd: (r: Omit<End, 'id' | 'fresh'>) => void }) {
+function EveScene(p: {
+  id: EveId;
+  from: number;
+  sign: number;
+  pup: Pup;
+  onEnd: (r: Omit<End, 'id' | 'fresh'>) => void;
+}) {
   const { id, from, onEnd } = p;
   const [seed] = useState(() => `${id}/${crypto.getRandomValues(new Uint32Array(1))[0]}`);
   const plan = { seed, from };
@@ -135,6 +152,67 @@ function EveScene(p: { id: EveId; from: number; onEnd: (r: Omit<End, 'id' | 'fre
             score: r.won ? chairText.score(r.perfect, r.closes) : chairText.tip,
             from: r.who,
             fromName: chairText.chairs[r.who] ?? '',
+          })
+        }
+      />
+    );
+  if (id === 'laundry')
+    return (
+      <ScenePlayer
+        scene={(s) => s.laundryMinigame}
+        plan={plan}
+        labels={withOnce(laundryText.labels, 'laundry')}
+        title={laundryText.title}
+        help={laundryText.help}
+        fluid
+        onFinish={(r) =>
+          onEnd({
+            won: r.won,
+            head: r.won ? laundryText.done : laundryText.lost,
+            score: r.won ? laundryText.score(r.spare, r.tears, r.rides) : laundryText.tip,
+            from: r.saved,
+            fromName: t.result.laundry[r.saved] ?? '',
+          })
+        }
+      />
+    );
+  if (id === 'sign')
+    return (
+      <ScenePlayer
+        scene={(s) => s.signMinigame}
+        plan={{ seed, nail: from, pup: p.pup, ...(p.sign && { sign: p.sign }) }}
+        labels={withOnce(signText.labels, 'sign')}
+        title={signText.title}
+        help={signText.help}
+        fluid
+        onFinish={(r) =>
+          onEnd({
+            won: r.won,
+            head: r.won ? signText.done : r.falls < 3 ? stopped : signText.lost,
+            score: r.won ? signText.score(r.falls) : signText.tip,
+            from: r.nail,
+            fromName: t.result.sign[r.nail] ?? '',
+            sign: r.sign,
+          })
+        }
+      />
+    );
+  if (id === 'leak')
+    return (
+      <ScenePlayer
+        scene={(s) => s.leakMinigame}
+        plan={{ seed, pup: p.pup }}
+        labels={withOnce(leakText.labels, 'leak')}
+        title={leakText.title}
+        help={leakText.help}
+        fluid
+        onFinish={(r) =>
+          onEnd({
+            won: r.won,
+            head: r.won ? leakText.done : stopped,
+            score: r.won ? leakText.score(r.caught, r.caught + r.missed, r.best) : leakText.tip,
+            from: 0,
+            fromName: '',
           })
         }
       />
@@ -204,6 +282,7 @@ function TuskEve(p: { from: number; onEnd: (r: Omit<End, 'id' | 'fresh'>) => voi
 
 /** 지금 달래가 하는 말 */
 function dallaeSays(state: GameState, data: GameData): string {
+  if (yardNow(state)) return t.ask.laundry;
   const next = nextEve(state, data);
   if (next)
     return next.when === 'tomorrow' && Object.keys(state.together.done).length
@@ -216,7 +295,9 @@ function dallaeSays(state: GameState, data: GameData): string {
 export function EvePanel({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
-  const [play, setPlay] = useState<{ n: number; id: EveId; from: number } | null>(null);
+  const [play, setPlay] = useState<{ n: number; id: EveId; from: number; sign: number } | null>(
+    null,
+  );
   const [end, setEnd] = useState<End | null>(null);
   const [lantern, setLantern] = useState(false);
   // 여는 동안 시계가 가지 않으니 말은 상태가 바뀔 때만 다시 고른다
@@ -229,9 +310,13 @@ export function EvePanel({ state, data }: WindowProps) {
   const carried = state.together.carried > 0;
   if (!next && !done.length && !carried) return null;
   const busy = !!state.jobs.active;
-  const start = (id: EveId, from = 0) => {
+  const yard = yardNow(state);
+  const wait = yard ? null : eveWait(state, data);
+  const pup = state.pets.owned.find((p) => p.kind === 'pet.puppy' && p.form > 0);
+  /** sign: 이미 고른 국 이름. 0이면 고르는 것부터 */
+  const start = (id: EveId, from = 0, sign = state.together.sign) => {
     setEnd(null);
-    setPlay({ n: (play?.n ?? 0) + 1, id, from });
+    setPlay({ n: (play?.n ?? 0) + 1, id, from, sign });
   };
 
   if (lantern)
@@ -252,11 +337,25 @@ export function EvePanel({ state, data }: WindowProps) {
         key={play.n}
         id={play.id}
         from={play.from}
+        sign={play.sign}
+        pup={pup ? pupOf(petOf(state, data, pup.no)!) : 'friend'}
         onEnd={(r) => {
           const fresh = r.won && !isEveDone(game.getState(), play.id);
-          if (fresh && rejected(game.dispatch({ type: 'together/done', id: play.id })))
-            return setPlay(null);
-          setEnd({ ...r, id: play.id, fresh });
+          const events = fresh
+            ? game.dispatch({
+                type: 'together/done',
+                id: play.id,
+                ...(r.sign && { sign: r.sign }),
+              })
+            : [];
+          if (rejected(events)) return setPlay(null);
+          const pet = events.find((e) => e.type === 'pet/joined');
+          setEnd({
+            ...r,
+            id: play.id,
+            fresh,
+            ...(pet?.type === 'pet/joined' && { joined: joinedText(data, pet) }),
+          });
         }}
       />
     );
@@ -277,6 +376,8 @@ export function EvePanel({ state, data }: WindowProps) {
           chairs: isEveDone(state, 'chair'),
           hole: isEveDone(state, 'brawl'),
           tusk: isEveDone(state, 'tusk'),
+          bowl: state.together.grown > 0,
+          shelf: isEveDone(state, 'leak'),
           map: bundles.length ? 'marked' : carried ? 'plain' : 'none',
           night,
           guests: !night ? 0 : (innMarks(state)?.guests ?? 0),
@@ -286,6 +387,21 @@ export function EvePanel({ state, data }: WindowProps) {
         {line && (
           <p class="talk__say" data-testid="eve-say">
             {line}
+          </p>
+        )}
+        {yard && (
+          <button
+            type="button"
+            class="button button--primary button--go"
+            onClick={() => start('laundry')}
+            data-testid="eve-yard"
+          >
+            {t.emoji.laundry} {t.names.laundry} <small>{t.yard}</small>
+          </button>
+        )}
+        {wait && (
+          <p class="muted small center" data-testid="eve-wait">
+            {t.wait[wait]}
           </p>
         )}
         {next && (
@@ -322,6 +438,16 @@ export function EvePanel({ state, data }: WindowProps) {
           </button>
         )}
         {hasBox(state) && <p class="muted small center">{t.box}</p>}
+        {isEveDone(state, 'leak') && (
+          <button
+            type="button"
+            class="button"
+            onClick={() => setLine(t.shelfSay)}
+            data-testid="eve-shelf"
+          >
+            🎀 {t.shelf}
+          </button>
+        )}
         {bundles.length > 0 && (
           <details data-testid="wall-map">
             <summary class="small">🎒 {bundleText.wall(bundles.length)}</summary>
@@ -362,7 +488,7 @@ export function EvePanel({ state, data }: WindowProps) {
       {end && (
         <EveEnd
           end={end}
-          onAgain={(from) => start(end.id, from)}
+          onAgain={(from) => start(end.id, from, from ? end.sign : undefined)}
           onClose={() => {
             setEnd(null);
             setPlay(null);
@@ -379,6 +505,9 @@ const AFTER: Record<EveId, string> = {
   chair: chairText.after,
   brawl: brawlText.after,
   tusk: toastText.after,
+  laundry: laundryText.after,
+  sign: signText.after,
+  leak: leakText.after,
 };
 
 function EveEnd(p: { end: End; onAgain: (from: number) => void; onClose(): void }) {
@@ -394,6 +523,12 @@ function EveEnd(p: { end: End; onAgain: (from: number) => void; onClose(): void 
           <strong>{AFTER[end.id]}</strong>
           <br />
           {t.result.next[end.id]}
+          {end.joined && (
+            <>
+              <br />
+              {end.joined}
+            </>
+          )}
         </p>
       )}
       <p class="small center">{end.score}</p>

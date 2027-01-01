@@ -3,6 +3,8 @@
  * 자리는 maps.json의 주막 그림에 맞춘 것이다.
  */
 import type { InnMarks } from '../core/together';
+import { togetherData } from '../data/together';
+import { drawBoard } from '../gfx/signArt';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 
 const INN = { x: 128, y: 790, w: 92, h: 68 };
@@ -123,6 +125,78 @@ function guest(g: Ctx, i: number, x: number, y: number, now: number) {
   g.restore();
 }
 
+/** 문 앞의 강아지 그릇 */
+function bowl(g: Ctx) {
+  const x = DOOR.x + 24;
+  const y = DOOR.bottom + 3;
+  for (const [c, rx, ry, up] of [
+    [DARK, 7, 4, 0],
+    ['#c0582b', 5.8, 3, 0.6],
+    ['#f3dcae', 4.2, 1.8, 1.4],
+  ] as const) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(x, y - up, rx, ry, 0, 0, 7);
+    g.fill();
+  }
+}
+
+/** 마당 한쪽에서 빨랫줄을 물고 우물거리는 염소 */
+const GOAT = { x: 262, y: 846 };
+function goat(g: Ctx, now: number) {
+  const chew = Math.sin(now / 110) * 1.2;
+  const oval = (c: string, x: number, y: number, rx: number, ry: number, turn = 0) => {
+    g.fillStyle = c;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, turn, 0, 7);
+    g.fill();
+  };
+  const stroke = (c: string, w: number, path: () => void) => {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.lineCap = 'round';
+    g.beginPath();
+    path();
+    g.stroke();
+  };
+  g.save();
+  g.translate(GOAT.x, GOAT.y);
+  shadow(g, 0, 0, 16);
+  // 입에서 땅으로 늘어진 빨래
+  stroke(DARK, 1.5, () => {
+    g.moveTo(-20, -19 + chew);
+    g.quadraticCurveTo(-30, -2, -48, 0);
+  });
+  for (const [c, x, y] of [
+    ['#f7f3ea', -31, -8],
+    ['#d9688a', -41, -2],
+  ] as const) {
+    box(g, DARK, x - 1, y - 1, 11, 11, 2);
+    box(g, c, x, y, 9, 9, 1);
+  }
+  for (const x of [-10, -5, 6, 11]) box(g, DARK, x - 1.5, -9, 4, 10, 1);
+  oval(DARK, 15, -19, 5, 3.4, -0.6);
+  oval(DARK, 0, -15, 17, 10.5);
+  oval('#fffaf0', 0, -15, 15.4, 9);
+  oval('#e6d2b0', 5, -17, 5, 3.4);
+  g.translate(-15, -23 + chew);
+  for (const x of [0, 4])
+    for (const [c, w] of [
+      [DARK, 4.4],
+      ['#c9a66b', 2.2],
+    ] as const)
+      stroke(c, w, () => {
+        g.moveTo(x, -4);
+        g.quadraticCurveTo(x + 1, -12, x + 8, -13);
+      });
+  oval(DARK, 0, 1, 8.6, 6.6, -0.25);
+  oval('#fffaf0', 0, 1, 7.2, 5.2, -0.25);
+  oval(DARK, 6, -1, 6, 2.8, 0.35);
+  oval('#f0c8b0', 6, -1, 4.6, 1.6, 0.35);
+  oval(DARK, -2, 0, 1.3, 1.5);
+  g.restore();
+}
+
 export function innItems(g: Ctx, m: InnMarks, now: number): { y: number; draw(): void }[] {
   const out = [
     {
@@ -134,9 +208,18 @@ export function innItems(g: Ctx, m: InnMarks, now: number): { y: number; draw():
           man(g, '#2a2030', 0);
         }
         if (m.tusk) tusks(g);
+        if (m.bowl) bowl(g);
+        if (m.sign) {
+          g.save();
+          g.translate(DOOR.x + 22, DOOR.bottom - 46);
+          g.scale(0.52, 0.52);
+          drawBoard(g, togetherData.signs[m.sign - 1]!, m.sign);
+          g.restore();
+        }
       },
     },
   ];
+  if (m.goat) out.push({ y: GOAT.y, draw: () => goat(g, now) });
   SEATS.slice(0, m.tusk ? 7 : m.chairs ? 5 : m.guests).forEach(({ x, y }, i) => {
     // 앉은 손님의 차례. 빈 의자는 건너뛴다
     const who = i > BITE ? i - 1 : i;

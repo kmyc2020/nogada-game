@@ -49,7 +49,7 @@ import type { PetsDayReport } from './postWork';
 import { NEW_TALK, type TalkState } from './talkState';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 82;
+export const SAVE_VERSION = 83;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -108,6 +108,8 @@ export interface DayReport {
   works: WorksDayReport | null;
   /** 이날 밤 큰장·밑천·상단에서 들어온 것 (M9-30f). 없었으면 빠진다 */
   trade?: TradeDayReport | undefined;
+  /** 간판을 단 주막에서 받은 몫(M9-76g). 없었으면 빠진다 */
+  inn?: number | undefined;
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;

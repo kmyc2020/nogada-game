@@ -5,11 +5,17 @@
   "fromDay": 2,
   "hour": 17,
   "box": 0.5,
+  "share": 0.05,
+  "signs": ["멧돼지 국밥", "산나물 된장국", "얼큰 고등어국", "이름 없는 국"],
+  "goat": "pet.goat",
   "eves": [
     { "id": "fire", "needs": null },
     { "id": "salt", "needs": { "items": ["herb.bellflower", "herb.deodeok"], "qty": 3 } },
     { "id": "chair", "needs": { "items": ["junk.driftwood", "wood.pine", "wood.oak"], "qty": 2 } },
     { "id": "brawl", "needs": null },
-    { "id": "tusk", "needs": null, "after": "door.boar" }
+    { "id": "tusk", "needs": null, "after": "door.boar" },
+    { "id": "laundry", "needs": null, "morning": true },
+    { "id": "sign", "needs": null, "then": "laundry" },
+    { "id": "leak", "needs": null, "rain": 3 }
   ]
 }

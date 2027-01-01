@@ -273,7 +273,8 @@ export type Action =
   | { type: 'folk/stall'; won: boolean }
   | { type: 'folk/page'; mine: boolean; seen: string[] }
   /** 달래와 저녁의 일을 마쳤다 / 저녁 국을 먹었다(M9-76) */
-  | { type: 'together/done'; id: string }
+  /** sign: 간판에 적은 국 이름(간판 다는 날에만) */
+  | { type: 'together/done'; id: string; sign?: number }
   | { type: 'together/soup' }
   /** 맞수와 겨뤘다(M9-82). made = 이긴 나무로 만든 것(1부터). 진 것은 저녁까지 벌칙만 한다 */
   | { type: 'rival/won'; id: string; made: number | null }

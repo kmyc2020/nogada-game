@@ -99,6 +99,7 @@ export const lateText = {
     petsTip: (field: string) =>
       `🐾 순찰하던 펫이 ${field}에서 특이한 적을 보았습니다. 오늘 가면 만납니다.`,
     dividend: (m: string) => `마을 사업 배당 +${m}`,
+    inn: (m: string) => `달래 주막의 내 몫 +${m}`,
     upkeep: (m: string) => `설비 유지비 −${m}`,
     dried: (list: string) => `설비가 들여온 것: ${list}`,
     worksStopped: (name: string) => `유지비가 모자라 ${name}이(가) 쉽니다.`,

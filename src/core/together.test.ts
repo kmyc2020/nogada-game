@@ -4,12 +4,16 @@ import { getGameData } from '../data';
 import { togetherData, type EveId } from '../data/together';
 import { healOf, maxHpOf } from './field';
 import { addToInventory } from './inventory';
-import { addPet } from './pets';
+import { addPet, petOf } from './pets';
+import { pupSteps } from './pupGrow';
 import { reduce } from './reducer';
 import { migrateState } from './save/migrations';
 import { createInitialState, type GameState } from './state';
 import { callOf, pickSay } from './talk';
-import { BOX, eveNow, hasBox, innMarks, nextEve, soupReady } from './together';
+import { settleDay } from './time';
+import { SETTLE_STEPS } from './settlement';
+import { weatherOn } from './world';
+import { BOX, eveNow, eveWait, hasBox, innMarks, nextEve, soupReady, yardNow } from './together';
 
 const data = getGameData();
 const { eves, fromDay, hour, neighbor } = togetherData;
@@ -21,7 +25,10 @@ const evening = (day = fromDay, done: Partial<Record<EveId, number>> = {}): Game
   s.together.done = { ...done } as Record<string, number>;
   return s;
 };
-const finish = (s: GameState, id: string) => reduce(s, { type: 'together/done', id }, data);
+const finish = (s: GameState, id: string, sign = id === 'sign' ? 2 : 0) =>
+  reduce(s, { type: 'together/done', id, ...(sign && { sign }) }, data);
+const nights = eves.filter((e) => !e.morning);
+const five = { fire: 2, salt: 3, chair: 4, brawl: 5, tusk: 6 };
 const have = (s: GameState, id: string) =>
   s.inventory.filter((l) => l.itemId === id).reduce((n, l) => n + l.qty, 0);
 
@@ -44,8 +51,9 @@ describe('저녁의 일', () => {
   it('하루에 하나씩 차례로. 재료는 마쳤을 때만 준다', () => {
     let s = evening();
     s.fields.doors['door.boar'] = 1;
-    eves.forEach((eve, i) => {
-      s.clock.day = fromDay + i;
+    s.together.done.laundry = 1;
+    nights.forEach((eve, i) => {
+      s.clock.day = fromDay + i + (eve.rain ?? 0);
       s.clock.hour = hour;
       expect(nextEve(s, data)?.eve.id).toBe(eve.id);
       if (eve.needs) {
@@ -58,7 +66,7 @@ describe('저녁의 일', () => {
       if (eve.needs) expect(have(state, eve.needs.items[1]!)).toBe(0);
       // 그날은 더 없다
       expect(eveNow(state, data)).toBeNull();
-      expect(finish(state, eves[i + 1]?.id ?? eve.id).events[0]?.type).toBe('action/rejected');
+      expect(finish(state, nights[i + 1]?.id ?? eve.id).events[0]?.type).toBe('action/rejected');
       s = structuredClone(state);
     });
     expect(nextEve(s, data)).toBeNull();
@@ -74,7 +82,9 @@ describe('저녁의 일', () => {
     s.clock.hour = hour - 3;
     expect(nextEve(s, data)?.when).toBe('evening');
     // 대숲의 주인이 지키는 문이다
-    expect(eves.at(-1)!.after).toBe(data.fieldById['field.bamboo']!.owner!.door);
+    expect(eves.find((e) => e.id === 'tusk')!.after).toBe(
+      data.fieldById['field.bamboo']!.owner!.door,
+    );
   });
 
   it('차례가 아닌 일은 못 한다', () => {
@@ -132,12 +142,18 @@ it('주막에 남는 것이 하나씩 는다', () => {
     guests: 2,
     hole: false,
     tusk: false,
+    bowl: false,
+    sign: 0,
+    goat: false,
   });
   expect(innMarks(evening(6, { fire: 2, chair: 4, brawl: 5 }))).toEqual({
     chairs: true,
     guests: 4,
     hole: true,
     tusk: false,
+    bowl: false,
+    sign: 0,
+    goat: false,
   });
   expect(innMarks(evening(9, { fire: 2, chair: 4, brawl: 5, tusk: 9 }))?.guests).toBe(6);
 });
@@ -162,4 +178,112 @@ it('예전 저장: 부탁 셋을 다 들어줬으면 앞의 셋을 한 것으로
   expect(old(3).together.done).toEqual({ fire: 12, salt: 12, chair: 12 });
   expect(nextEve(old(3), data)?.eve.id).toBe('brawl');
   expect(old(2).together.done).toEqual({});
+});
+
+describe('빨래를 문 염소', () => {
+  const yard = (grown: number, done: Partial<Record<EveId, number>> = five): GameState => {
+    const s = evening(8, done);
+    s.clock.hour = 9;
+    s.together.grown = grown;
+    return s;
+  };
+
+  it('말을 놓은 뒤, 강아지가 자란 이튿날 낮에만', () => {
+    expect(yardNow(yard(7))).toBe(true);
+    expect(yardNow(yard(8))).toBe(false);
+    expect(yardNow(yard(0))).toBe(false);
+    expect(yardNow(yard(7, { fire: 2, salt: 3, chair: 4 }))).toBe(false);
+    expect(innMarks(yard(7))?.goat).toBe(true);
+    const late = yard(7);
+    late.clock.hour = hour;
+    expect(yardNow(late)).toBe(false);
+    expect(finish(late, 'laundry').events[0]?.type).toBe('action/rejected');
+  });
+
+  it('이기면 염소가 따라오고, 그날 저녁에 간판도 단다', () => {
+    const { state, events } = finish(yard(7), 'laundry');
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'pet/joined', petId: 'pet.goat', follows: true }),
+    );
+    expect(state.pets.owned.map((p) => p.kind)).toEqual(['pet.goat']);
+    expect(yardNow(state)).toBe(false);
+    const night = structuredClone(state);
+    night.clock.hour = hour;
+    expect(eveNow(night, data)).toBe('sign');
+  });
+
+  it('강아지가 처음 자란 날만 적는다', () => {
+    const s = evening(8);
+    const pup = addPet(s, data, 'pet.puppy', { exp: 1e6 });
+    pup.deeds = ['foe.rooster', 'boss.bandit', 'boss.snow_wolf'];
+    const step = pupSteps(data, petOf(s, data, pup.no)!)[0]!;
+    pup.deeds = [step.foe];
+    const grown = reduce(s, { type: 'pet/pup', pet: pup.no, to: 'friend' }, data).state;
+    expect(grown.together.grown).toBe(8);
+    expect(yardNow({ ...grown, clock: { ...grown.clock, day: 9 } })).toBe(false);
+  });
+});
+
+describe('간판', () => {
+  it('강아지가 자라고 빨래를 마친 뒤에야 나오고, 무엇을 기다리는지 알려 준다', () => {
+    const s = evening(8, { fire: 2, salt: 3, chair: 4, brawl: 5 });
+    expect(eveWait(s, data)).toBe('boar');
+    s.together.done = { ...five };
+    expect([nextEve(s, data), eveWait(s, data)]).toEqual([null, 'pup']);
+    s.together.grown = 7;
+    expect(eveWait(s, data)).toBe('laundry');
+    s.together.done.laundry = 8;
+    expect([eveNow(s, data), eveWait(s, data)]).toEqual(['sign', null]);
+  });
+
+  it('이름 넷 가운데 하나를 골라야 한다', () => {
+    const s = evening(8, { ...five, laundry: 7 });
+    for (const bad of [0, 5, 1.5, -1])
+      expect(finish(s, 'sign', bad).events[0]?.type).toBe('action/rejected');
+    expect(finish(s, 'sign', 3).state.together).toMatchObject({ sign: 3, done: { sign: 8 } });
+  });
+
+  it('이튿날부터 밤마다 그날 남긴 돈의 한 몫을 받는다', () => {
+    const night = (sign: number, earned: number, spent: number) => {
+      const s = evening(9, { ...five, laundry: 7, sign });
+      Object.assign(s.today, { earned, spent });
+      const before = s.player.money;
+      settleDay(s, data, SETTLE_STEPS);
+      return [s.lastReport?.inn, s.player.money - before];
+    };
+    expect(night(8, 1000, 200)).toEqual([40, 40]);
+    expect(night(9, 1000, 200)).toEqual([undefined, 0]);
+    expect(night(8, 200, 1000)).toEqual([undefined, 0]);
+  });
+});
+
+it('비 새는 밤은 비 오는 날 저녁에, 사흘 안에 안 오면 그날', () => {
+  const at = (day: number, sign: number) => evening(day, { ...five, laundry: 7, sign });
+  const wet = (day: number) => !!weatherOn(data, at(day, 1).meta, day).wet;
+  const days = Array.from({ length: 80 }, (_, i) => i + 10);
+  const rain = days.find(wet)!;
+  const dry = days.find((d) => !wet(d))!;
+  expect(eveNow(at(rain, rain - 1), data)).toBe('leak');
+  expect([nextEve(at(dry, dry - 1), data), eveWait(at(dry, dry - 1), data)]).toEqual([
+    null,
+    'rain',
+  ]);
+  expect(eveNow(at(dry, dry - 3), data)).toBe('leak');
+  // 간판을 단 날에 비가 와도 내일을 약속하지 않는다
+  expect([nextEve(at(rain, rain), data), eveWait(at(rain, rain), data)]).toEqual([null, 'rain']);
+});
+
+it('예전 저장: 이미 자란 강아지가 있으면 이튿날 아침부터 시작한다', () => {
+  const old = (form: number) => {
+    const s = evening(40, { brawl: 30 });
+    addPet(s, data, 'pet.puppy').form = form;
+    const raw = JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
+    const { grown: _g, sign: _s, ...together } = raw.together as Record<string, unknown>;
+    return migrateState(
+      { ...raw, together, meta: { ...(raw.meta as object), saveVersion: 82 } },
+      82,
+    ) as unknown as GameState;
+  };
+  expect(old(2).together).toMatchObject({ grown: 1, sign: 0 });
+  expect(old(0).together.grown).toBe(0);
 });

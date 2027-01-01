@@ -1,4 +1,5 @@
 /** 저녁의 일을 여는 주막 창의 글(M9-76). 판 안의 글은 togetherText */
+import type { Wait } from '../core/together';
 import type { EveId } from '../data/together';
 
 export const eveText = {
@@ -8,17 +9,29 @@ export const eveText = {
     chair: '의자 고치기',
     brawl: '씨름꾼 쫓아내기',
     tusk: '엄니 거는 날',
+    laundry: '빨래 줄다리기',
+    sign: '간판 다는 날',
+    leak: '비 새는 밤',
   } satisfies Record<EveId, string>,
-  emoji: { fire: '🔥', salt: '🧂', chair: '🪑', brawl: '🥄', tusk: '🍻' } satisfies Record<
-    EveId,
-    string
-  >,
+  emoji: {
+    fire: '🔥',
+    salt: '🧂',
+    chair: '🪑',
+    brawl: '🥄',
+    tusk: '🍻',
+    laundry: '🐐',
+    sign: '🪧',
+    leak: '☔',
+  } satisfies Record<EveId, string>,
   ask: {
     fire: '고기는 구했는데 불이 말을 안 들어요. 저녁 손님 오기 전에 같이 좀 봐 줄래요?',
     salt: '오늘은 산나물 국이에요. 나물만 구해다 줘요. 간은 내가 볼게요.',
     chair: '손님은 느는데 성한 의자가 없어요. 나무토막 두 개면 고칠 수 있는데.',
     brawl: '저기… 구석에 앉은 손님 셋이 좀 커요. 오늘은 내 옆에 있어 줄래요?',
     tusk: '잠깐. 너 허리에 그거… 멧돼지 엄니야? 그 큰 놈을? 이리 줘 봐.',
+    laundry: '야, 마당 좀 봐. 쟤 네 강아지 친구야? 내 빨래를 왜 씹어!',
+    sign: '손님이 늘었는데 간판이 없어. 이름은 네가 지어. 내가 지으면 손님이 안 와.',
+    leak: '비 온다. 뚜껑 하나 들어. 아니, 머리 말고 국 위에.',
   } satisfies Record<EveId, string>,
   /** 오늘 일을 마친 뒤, 다음에 쓸 것까지 부탁한다 */
   tomorrow: {
@@ -27,7 +40,20 @@ export const eveText = {
     chair: '오늘은 고마웠어요. 내일은 의자를 고쳐요. 나무토막 두 개만 들고 와요.',
     brawl: '오늘은 고마웠어요. 내일 저녁에도 올 거죠?',
     tusk: '그 엄니, 내일 저녁에 다들 모이면 걸자. 잃어버리지 마.',
+    laundry: '',
+    sign: '내일은 간판 달자. 사다리는 네가 잡아.',
+    leak: '하늘이 꾸물꾸물하네. 저 천장, 내일까지 버티려나.',
   } satisfies Record<EveId, string>,
+  /** 다음 저녁의 일이 기다리는 것 */
+  wait: {
+    boar: '🐗 대숲의 숲의 주인을 이기면 저녁에 할 일이 생겨요.',
+    pup: '🐶 강아지가 솥의 국을 먹고 자라면 다음 일이 생겨요.',
+    laundry: '🐶 자란 강아지가 마실을 나간대요. 내일 낮에 마당을 봐요.',
+    rain: '☁️ 지붕이 걱정이래요. 비 오는 날 저녁에 들러요.',
+  } satisfies Record<Wait, string>,
+  yard: '마당으로 나가기',
+  shelf: '선반의 보자기',
+  shelfSay: '내일이라니까.',
   morning: '낮에는 손님이 없어요. 저녁에 와요.',
   calm: '왔어요? 국 식기 전에 앉아요.',
   evening: (hour: number) => `저녁 ${hour - 12}시부터`,
@@ -52,12 +78,17 @@ export const eveText = {
     from: (name: string) => `${name}부터`,
     brawl: ['첫 손님', '둘째 손님', '맏형'],
     tusk: ['처음', '두 번 들이받기', '날아오르기', '건배'],
+    laundry: ['버선', '저고리', '바지', '이불', '앞치마'],
+    sign: ['첫 못', '둘째 못', '셋째 못'],
     next: {
       fire: '이제 저녁마다 국을 얻어먹을 수 있어요.',
       salt: '내일부터 아침마다 도시락이 허리춤에 들어 있어요.',
       chair: '주막 마당에도 의자가 놓였어요.',
       brawl: '이제 달래가 반말을 해요.',
       tusk: '다음 놈이 보고 그냥 가겠죠.',
+      laundry: '염소가 둘째 펫이 됐어요.',
+      sign: '내일부터 아침마다 주막 몫이 들어와요.',
+      leak: '내일이라니까. 아직 들추면 안 돼요.',
     } satisfies Record<EveId, string>,
   },
 } as const;

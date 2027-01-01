@@ -137,6 +137,63 @@ test('숲의 주인을 이긴 날 저녁, 흉내 싸움에서 건배로 이어�
   await expect(page.getByTestId('eve-go')).toHaveCount(0);
 });
 
+test('자란 강아지의 이튿날 염소를 얻고, 간판을 달고, 비 새는 밤을 난다', async ({ page }) => {
+  await openGame(page);
+  const day = fromDay + 7;
+  await evening(page, day, 9);
+  await page.evaluate((d) => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.together.done = { fire: 2, salt: 3, chair: 4, brawl: 5, tusk: 6 };
+    s.together.grown = d;
+    api.replaceState(s);
+  }, day);
+  await visit(page, 'place.inn');
+  const yard = page.getByTestId('eve-yard');
+  await expect(page.getByTestId('eve-wait')).toContainText('내일 낮에');
+  await expect(yard).toHaveCount(0);
+
+  await evening(page, day + 1, 9);
+  await yard.click();
+  await waitForMinigame(page, 'laundry');
+  const wash = { ms: 1, tears: 0, rides: 1, blocks: 1 };
+  await finish(page, { ...wash, saved: 3, spare: 0, won: false });
+  await expect(page.getByTestId('eve-retry')).toContainText('이불');
+  await page.getByTestId('eve-retry').click();
+  await waitForMinigame(page, 'laundry');
+  await finish(page, { ...wash, saved: 5, spare: 2, won: true });
+  await expect(page.getByTestId('eve-end')).toContainText('염소');
+  expect((await gameState(page)).pets.owned.map((p) => p.kind)).toContain('pet.goat');
+  await page.getByTestId('eve-close').click();
+  await expect(yard).toHaveCount(0);
+
+  // 간판: 진 못부터 다시 해도 고른 이름이 남는다
+  await evening(page, day + 1, hour);
+  await page.getByTestId('eve-go').click();
+  await waitForMinigame(page, 'sign');
+  await finish(page, { ms: 1, sign: 3, nail: 1, falls: 3, won: false });
+  expect((await gameState(page)).together.sign).toBe(0);
+  await expect(page.getByTestId('eve-retry')).toContainText('둘째 못');
+  await page.getByTestId('eve-retry').click();
+  await waitForMinigame(page, 'sign');
+  const look = await page.evaluate(
+    () => window.__nogadaTest!.minigame.inspect() as unknown as { sign: number; phase: string },
+  );
+  expect(look).toMatchObject({ sign: 3 });
+  expect(look.phase).not.toBe('pick');
+  await finish(page, { ms: 1, sign: 3, nail: 2, falls: 0, won: true });
+  await page.getByTestId('eve-close').click();
+  expect((await gameState(page)).together.sign).toBe(3);
+
+  await evening(page, day + 4, hour);
+  await page.getByTestId('eve-go').click();
+  await waitForMinigame(page, 'leak');
+  await finish(page, { ms: 30_000, caught: 40, missed: 9, best: 12, won: true });
+  await page.getByTestId('eve-close').click();
+  await page.getByTestId('eve-shelf').click();
+  await expect(page.getByTestId('eve-say')).toContainText('내일이라니까');
+});
+
 test('도시락을 들고 숲에 나가면 꺼내 먹을 수 있다', async ({ page }) => {
   await openGame(page);
   await evening(page, fromDay + 3, 9);

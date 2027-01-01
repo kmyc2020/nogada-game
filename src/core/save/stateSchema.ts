@@ -123,6 +123,7 @@ const dayReportSchema = z.strictObject({
       built: z.array(z.string()),
     }),
   ),
+  inn: z.optional(nonNeg),
   trade: z.optional(
     z.strictObject({
       rent: nonNeg,
@@ -662,6 +663,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     soup: nonNeg,
     box: nonNeg,
     carried: nonNeg,
+    grown: nonNeg,
+    sign: nonNeg,
   }),
   talk: z.strictObject({
     name: z.nullable(z.string()),

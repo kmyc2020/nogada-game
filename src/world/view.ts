@@ -50,7 +50,7 @@ import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
 import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
 import { caseHere } from '../core/cases';
-import { eveNow, innMarks } from '../core/together';
+import { eveNow, innMarks, yardNow } from '../core/together';
 import { togetherData } from '../data/together';
 import { FIRST_PAGE, folkCall, sillyStall, stallCalls, treeGrowth } from '../core/folk';
 import { folkData } from '../data/folk';
@@ -611,6 +611,8 @@ export function todaysGoal(
   // 달래가 기다리는 것도 그날 저녁뿐이다(M9-76)
   if (eveNow(state, data))
     return { emoji: '🍲', name: '달래와 저녁의 일', placeId: togetherData.place };
+  if (yardNow(state))
+    return { emoji: '🐐', name: '주막 마당이 시끄럽다', placeId: togetherData.place };
   const def = happeningHere(state, data);
   if (!def || isHappeningDone(state, data)) {
     // 이어지는 사건은 기다려 주므로 오늘의 일 다음이다
@@ -674,8 +676,10 @@ export function worldView(state: GameState, data: GameData): WorldView {
                   ? TODO_MARK[next.todo.kind]
                   : today && isTodaysPlace(state, data, place)
                     ? today.emoji
-                    : type === 'inn' && eveNow(state, data)
-                      ? '🍲'
+                    : type === 'inn' && (eveNow(state, data) || yardNow(state))
+                      ? yardNow(state)
+                        ? '🐐'
+                        : '🍲'
                       : type === 'hall' && courtCalls(state, data)
                         ? '⚖️'
                         : place.window.type === 'watch' && night === 0 && state.watch.won !== day

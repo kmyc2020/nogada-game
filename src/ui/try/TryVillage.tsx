@@ -1294,15 +1294,21 @@ const eveTry = (id: string): Preset => {
       s.player.gradeId = 'grade.g1';
       s.player.money = 300;
       s.clock.day = fromDay + now;
-      s.clock.hour = hour;
+      s.clock.hour = eves[now]?.morning ? 9 : hour;
       s.neighbors[neighbor] = { step: 1, heard: 2, day: 1, bond: 5, told: 0, shown: [] };
       eves.slice(0, now).forEach((e, i) => (s.together.done[e.id] = fromDay + i));
-      if (after || eves[now]?.after) s.fields.doors['door.boar'] = fromDay + now;
+      if (now > 3) s.fields.doors['door.boar'] = fromDay + now;
       const needs = eves[now]?.needs;
       if (needs) addToInventory(s.inventory, needs.items[0]!, needs.qty);
       const pup = addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 5) });
       pup.hp = 0.3;
       s.pets.with = [pup.no];
+      if (now <= 4) return;
+      pup.form = 1;
+      s.together.grown = fromDay + 4;
+      if (now > eves.findIndex((e) => e.id === 'sign')) s.together.sign = 1;
+      // 비 새는 밤은 사흘을 다 기다린 날
+      s.clock.day += eves[now]?.rain ?? 0;
     },
   };
 };

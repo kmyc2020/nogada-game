@@ -44,6 +44,8 @@ export { chairMinigame } from './together/chairScene';
 export { saltMinigame } from './together/saltScene';
 export { tuskMinigame } from './together/tuskScene';
 export { laundryMinigame } from './together/laundryScene';
+export { signMinigame } from './together/signScene';
+export { leakMinigame } from './together/leakScene';
 export { toastMinigame } from './together/toastScene';
 export { ridgeMinigame } from './ridge';
 export { bragMinigame } from './brag';

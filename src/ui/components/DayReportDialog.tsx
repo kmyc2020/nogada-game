@@ -218,6 +218,8 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </div>
       )}
 
+      {!!report.inn && <p data-testid="report-inn">🪧 {t.inn(formatMoney(report.inn))}</p>}
+
       {report.works && (
         <div class="stack stack--tight" data-testid="report-works">
           {report.works.built.map((id) => (
