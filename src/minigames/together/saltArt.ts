@@ -2,16 +2,19 @@
 import { drawFigure, shadow, type Ctx } from '../../gfx/figure';
 import type { Look } from '../../data/schema';
 import { disc } from '../duel/draw';
-import { POT } from './fireArt';
-import { colX, SALT } from './salt';
+import { DALLAE } from './art';
+import type { Mode } from './salt';
 
 const TAU = Math.PI * 2;
 const INK = '#3a2718';
 const WHITE = '#fdfdf8';
 /** 솥 아가리의 높이 */
 export const POT_Y = -100;
-/** 그릇마다 소금이 나오는 높이 */
-export const LIP = [-164, -178, -204, -262] as const;
+/** 그릇의 입이 있는 높이 */
+export const LIP = -208;
+/** 소금산의 반지름과, 가득 찼을 때(1)의 높이 */
+const HILL = { rim: 80, tall: 88 } as const;
+export const hillY = (level: number): number => POT_Y + 2 - level * HILL.tall;
 
 const box = (g: Ctx, x: number, y: number, w: number, h: number, color: string, r = 0) => {
   g.fillStyle = color;
@@ -59,22 +62,19 @@ export function drawGreens(g: Ctx, n: number, now: number): void {
     }
 }
 
-/** 솥 위에 쌓인 소금산 */
-export function drawHeap(g: Ctx, heap: readonly number[]): void {
-  if (Math.max(...heap) < 1) return;
-  const front = (x: number) =>
-    POT_Y + (POT.ry - 7) * Math.sqrt(Math.max(0, 1 - (x / (SALT.rim + 4)) ** 2));
-  const top = (i: number) => {
-    const h = heap[i]!;
-    const x = colX(i);
-    return h < 0.6 ? front(x) : POT_Y + 2 - h;
-  };
+/** 솥 위에 쌓인 소금산. level 1이면 손님이 쓰러진다 */
+export function drawHeap(g: Ctx, level: number): void {
+  if (level < 0.02) return;
+  const { rim } = HILL;
+  const top = hillY(level);
+  const wide = rim * Math.min(1, 0.45 + level * 0.8);
   const trace = () => {
     g.beginPath();
-    g.moveTo(-SALT.rim, POT_Y + 2);
-    for (let i = 0; i < heap.length; i++) g.lineTo(colX(i), top(i));
-    g.lineTo(SALT.rim, POT_Y + 2);
-    for (let i = heap.length - 1; i >= 0; i--) g.lineTo(colX(i), Math.max(top(i), front(colX(i))));
+    g.moveTo(-wide, POT_Y + 4);
+    g.quadraticCurveTo(-wide * 0.45, top + 8, -5, top);
+    g.lineTo(6, top + 1);
+    g.quadraticCurveTo(wide * 0.45, top + 12, wide, POT_Y + 4);
+    g.quadraticCurveTo(0, POT_Y + 24, -wide, POT_Y + 4);
     g.closePath();
   };
   trace();
@@ -84,30 +84,29 @@ export function drawHeap(g: Ctx, heap: readonly number[]): void {
   g.stroke();
   g.fillStyle = WHITE;
   g.fill();
-  // 오른쪽 그늘과 반짝이
   g.save();
   trace();
   g.clip();
   g.fillStyle = 'rgba(150,170,210,0.28)';
   g.beginPath();
-  g.moveTo(8, POT_Y - 180);
-  g.lineTo(SALT.rim + 10, POT_Y - 180);
-  g.lineTo(SALT.rim + 10, POT_Y + 24);
+  g.moveTo(8, top - 10);
+  g.lineTo(rim + 10, top - 10);
+  g.lineTo(rim + 10, POT_Y + 24);
   g.lineTo(30, POT_Y + 24);
   g.fill();
   for (let i = 0; i < 26; i++)
     disc(g, ((i * 61) % 156) - 78, POT_Y + 8 - ((i * 37) % 100), 1.5, '#c5d0e6');
   g.restore();
 }
-/** 여기까지 쌓으라는 줄 */
-export function drawLine(g: Ctx, close: boolean): void {
-  const y = POT_Y + 2 - SALT.line;
-  g.strokeStyle = close ? '#69db7c' : '#ffe066';
-  g.lineWidth = 4;
+/** 소금산이 여기 닿으면 손님이 쓰러진다 */
+export function drawLine(g: Ctx, hot: boolean): void {
+  const y = hillY(1);
+  g.strokeStyle = hot ? '#ff6b6b' : 'rgba(255,135,135,0.75)';
+  g.lineWidth = hot ? 6 : 4;
   g.setLineDash([10, 7]);
   g.beginPath();
-  g.moveTo(-104, y);
-  g.lineTo(104, y);
+  g.moveTo(-100, y);
+  g.lineTo(100, y);
   g.stroke();
   g.setLineDash([]);
 }
@@ -221,15 +220,17 @@ export function drawGuest(
   oval(g, 0, 15, 15, 4, WHITE);
 }
 
-/** 벽의 못과 내 앞치마. k: 걸리는 정도 */
-export function drawApron(g: Ctx, k: number, now: number): void {
-  const [x, y] = [138, -176];
-  disc(g, x, y, 4.5, INK);
-  disc(g, x - 1, y - 1, 2, '#adb5bd');
-  if (k <= 0) return;
+/** 부뚜막 옆 벽의 못 */
+export const NAIL = { x: 138, y: -176 } as const;
+export function drawNail(g: Ctx): void {
+  disc(g, NAIL.x, NAIL.y, 4.5, INK);
+  disc(g, NAIL.x - 1, NAIL.y - 1, 2, '#adb5bd');
+}
+/** 내 앞치마. 원점은 목 끈의 꼭대기 */
+export function drawApron(g: Ctx, x: number, y: number, turn: number): void {
   g.save();
-  g.translate(x, y - (1 - k) * 40);
-  g.rotate(Math.sin(now / 260) * 0.12 * (1.2 - k));
+  g.translate(x, y);
+  g.rotate(turn);
   g.strokeStyle = INK;
   g.lineWidth = 2.5;
   g.beginPath();
@@ -245,31 +246,115 @@ export function drawApron(g: Ctx, k: number, now: number): void {
 }
 /** 발판. 그릇이 클수록 높이 올라선다 */
 export function drawCrates(g: Ctx, x: number, top: number): void {
-  for (let y = -64; y > top; y -= 26) {
+  for (let y = -60; y > top; y -= 24) {
     box(g, x - 22, y - 26, 44, 27, INK, 3);
     box(g, x - 19, y - 23, 38, 21, '#9a7145', 2);
     box(g, x - 19, y - 14, 38, 3, '#7d5a38');
   }
 }
 export const guestShadow = (g: Ctx): void => shadow(g, 0, 0, 13);
-/** 솥 밖으로 흘린 소금 더미. 왼쪽과 오른쪽 */
-export function drawFloor(g: Ctx, [left, right]: readonly number[]): void {
-  for (const [x, n] of [
-    [-98, left!],
-    [98, right!],
-  ] as const) {
-    const r = Math.min(40, Math.sqrt(n) * 1.1);
-    if (r < 3) continue;
-    for (const [k, color] of [
-      [3, INK],
-      [0, WHITE],
-    ] as const) {
-      g.fillStyle = color;
-      g.beginPath();
-      g.moveTo(x - r - k * 1.4, 12 + k);
-      g.quadraticCurveTo(x - r * 0.3, 10 - r * 0.9 - k, x, 10 - r * 0.9 - k);
-      g.quadraticCurveTo(x + r * 0.3, 10 - r * 0.9 - k, x + r + k * 1.4, 12 + k);
-      g.fill();
-    }
+
+/** 도마 앞의 달래. 원점은 발밑. pose: 지금 무엇을 보나, mad: 들켰다 */
+export function drawCook(
+  g: Ctx,
+  o: { mode: Mode; age: number; now: number; mad: boolean; calm: boolean },
+): void {
+  const { mode, now } = o;
+  const back = mode === 'back' || mode === 'hush' || mode === 'shine' || mode === 'mirror';
+  const chop = mode === 'back' && !o.calm ? Math.abs(Math.sin(now / 105)) : 0;
+  const still = mode === 'hush' ? Math.min(1, o.age / 120) : 0;
+  // 도마가 놓인 선반
+  if (back) {
+    box(g, -38, -56, 76, 60, INK, 5);
+    box(g, -35, -53, 70, 54, '#8f6a43', 3);
+    box(g, -35, -53, 70, 8, '#b98d62', 3);
+    for (const x of [-24, 22]) oval(g, x, -57, 9, 4, '#82c91e');
   }
+  if (mode === 'stare') {
+    box(g, -22, -16, 44, 8, INK, 3);
+    for (const x of [-18, 12]) box(g, x, -10, 6, 14, INK);
+  }
+  shadow(g, 0, 2, 20);
+  g.save();
+  g.translate(0, -30 - chop * 2 - still * 5 - (mode === 'stare' ? 8 : 0));
+  g.scale(2, 2);
+  if (o.mad && !o.calm) g.translate(Math.sin(now / 22) * 1.2, 0);
+  drawFigure(
+    g,
+    DALLAE,
+    back ? { back: true } : { look: 0.9, ...(o.mad ? { flash: '#e03131' } : {}) },
+  );
+  g.fillStyle = '#3b2f26';
+  g.beginPath();
+  if (back) g.ellipse(0, -13, 8.6, 9.4, 0, 0, TAU);
+  else g.arc(0, -15.5, 8.4, Math.PI, 0);
+  g.fill();
+  oval(g, back ? 0 : -9, back ? -23 : -15, 5, 5.5, '#3b2f26');
+  if (back) {
+    // 앞치마 끈
+    box(g, -9, 1, 18, 3, '#fff6e6');
+    oval(g, -3.5, 2.5, 3.5, 2.2, '#fff6e6');
+    oval(g, 3.5, 2.5, 3.5, 2.2, '#fff6e6');
+  } else {
+    box(g, -6, -1, 12, 11, '#fff6e6', 3);
+    // 부릅뜬 두 눈
+    for (const x of [-1.5, 5]) {
+      disc(g, x, -12, 2.9, '#ffffff');
+      disc(g, x + 0.9, -12, 1.5, INK);
+    }
+    g.strokeStyle = INK;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(-5, -17);
+    g.lineTo(0, -15.2);
+    g.moveTo(8, -17.4);
+    g.lineTo(3.6, -15.2);
+    g.stroke();
+  }
+  g.restore();
+  if (mode !== 'shine' && mode !== 'mirror') return;
+  // 치켜든 국자. 반들반들해서 뒤가 비친다
+  const k = mode === 'mirror' ? 1 : Math.min(1, o.age / 380);
+  const y = -58 - k * 44;
+  g.strokeStyle = INK;
+  g.lineCap = 'round';
+  g.lineWidth = 9;
+  g.beginPath();
+  g.moveTo(20, -28);
+  g.lineTo(27, y + 10);
+  g.stroke();
+  g.strokeStyle = '#a06a3c';
+  g.lineWidth = 5;
+  g.stroke();
+  disc(g, 28, y, 19, INK);
+  disc(g, 28, y, 16, '#ced4da');
+  disc(g, 24, y - 4, 7, '#f1f3f5');
+  if (mode === 'mirror') {
+    oval(g, 28, y, 12, 8, '#ffffff');
+    disc(g, 31, y, 5, '#7a2b2b');
+    disc(g, 32, y, 2.4, INK);
+    return;
+  }
+  const s = (0.5 + Math.abs(Math.sin(now / 90)) * 0.5) * 22 * k;
+  g.fillStyle = '#fff3bf';
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    const r = i % 2 ? s * 0.25 : s;
+    g.lineTo(36 + Math.cos(a) * r, y - 10 + Math.sin(a) * r);
+  }
+  g.fill();
+}
+/** 달래의 눈길이 솥에 닿는다 */
+export function drawSight(g: Ctx, x: number, y: number, mad: boolean): void {
+  const ray = g.createLinearGradient(x, 0, 90, 0);
+  ray.addColorStop(0, mad ? 'rgba(255,80,80,0.75)' : 'rgba(255,224,102,0.7)');
+  ray.addColorStop(1, mad ? 'rgba(255,80,80,0.12)' : 'rgba(255,224,102,0.1)');
+  g.fillStyle = ray;
+  g.beginPath();
+  g.moveTo(x, y - 4);
+  g.lineTo(92, -232);
+  g.lineTo(92, -84);
+  g.lineTo(x, y + 4);
+  g.fill();
 }

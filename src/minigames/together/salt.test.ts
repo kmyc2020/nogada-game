@@ -1,66 +1,76 @@
 import { describe, expect, it } from 'vitest';
-import { peak, pulled, SALT, spout, startSalt, stepSalt, type Salt } from './salt';
+import { createRng } from '../../core/rng';
+import { eyed, SALT, startSalt, stepSalt, VESSELS, type Salt } from './salt';
 
 const DT = 1000 / 60;
-const ready = (): Salt => {
+/** lag(ms)만큼 늦게 움직이는 손으로 끝까지 */
+function play(seed: number, lag: number, hand: (s: Salt) => boolean) {
+  const rng = createRng('salt.test', seed);
   const s = startSalt();
-  for (let i = 0; i < SALT.greens; i++) stepSalt(s, { hold: true, pressed: true, x: 0 }, DT);
-  return s;
-};
-function play(s: Salt, x: (s: Salt) => number, max = 120) {
   const seen: string[] = [];
-  for (let i = 0; i < max * 60 && s.phase !== 'end'; i++)
-    for (const e of stepSalt(s, { hold: true, pressed: i % 20 === 0, x: x(s) }, DT))
-      seen.push('stage' in e ? `${e.type}.${e.stage}` : e.type);
-  return { seen, sec: s.t / 1000 };
+  const queue: boolean[] = [];
+  const late = Math.round(lag / DT);
+  for (let i = 0; i < 9000 && s.phase !== 'end'; i++) {
+    queue.push(hand(s));
+    const hold = queue[queue.length - 1 - late] ?? false;
+    const pressed = s.phase === 'greens' && i % 15 === 0;
+    for (const e of stepSalt(s, { hold, pressed }, DT, rng.next))
+      seen.push(e.type === 'mode' ? e.mode : e.type);
+  }
+  return { s, seen };
 }
+const wins = (lag: number, hand: (s: Salt) => boolean) =>
+  Array.from({ length: 40 }, (_, i) => play(i, lag, hand)).filter((r) => r.s.won).length;
+const careful = (s: Salt) => s.mode === 'back' || s.mode === 'chase';
 
 describe('소금 붓기', () => {
-  it('가운데에 붓고 있기만 해도 1분 안에 끝나고, 세 번 맛보고 세 번 매달린다', () => {
-    const s = ready();
-    const { seen, sec } = play(s, () => 0);
-    expect(s.phase).toBe('end');
-    expect(sec).toBeLessThan(60);
-    expect(seen.filter((e) => e.startsWith('verdict'))).toEqual([
-      'verdict.0',
-      'verdict.1',
-      'verdict.2',
-    ]);
-    expect(seen.filter((e) => e === 'grab')).toHaveLength(3);
-    expect(seen.slice(-3)).toEqual(['summit', 'grain', 'end']);
+  it('조용해질 때 손을 떼면 반응이 0.6초로 느려도 한 번도 안 들키고 이긴다', () => {
+    for (let i = 0; i < 20; i++) {
+      const { s, seen } = play(i, 600, careful);
+      expect([s.won, s.caught]).toEqual([true, 0]);
+      expect(s.t).toBeLessThan(75_000);
+      expect(seen.filter((e) => e === 'stare')).toHaveLength(1);
+      expect(seen.filter((e) => e === 'chase')).toHaveLength(1);
+    }
   });
 
-  it('매달린 손님의 반대쪽으로 버티면 소금을 덜 흘리고 더 빨리 끝난다', () => {
-    const still = ready();
-    const a = play(still, () => 0);
-    const fight = ready();
-    const b = play(fight, (s) => -pulled(s));
-    expect(fight.lost).toBeLessThan(still.lost);
-    expect(b.sec).toBeLessThan(a.sec);
+  it('가만히 있거나, 누르고만 있거나, 겁나서 조금씩만 퍼내면 진다', () => {
+    expect(wins(0, () => false)).toBe(0);
+    expect(wins(0, () => true)).toBe(0);
+    expect(wins(450, (s) => s.mode === 'back' && s.t - s.modeAt < 900)).toBe(0);
   });
 
-  it('한쪽 끝에만 부으면 산이 서지 않고 흘러내린다. 가운데로 오면 그제야 선다', () => {
-    const s = ready();
-    Object.assign(s, { stage: 3, tugs: 3 });
-    for (let i = 0; i < 1500; i++) stepSalt(s, { hold: true, pressed: false, x: 62 }, DT);
-    expect(s.phase).toBe('pour');
-    expect(s.lost).toBeGreaterThan(1000);
-    expect(peak(s)).toBeLessThan(SALT.line);
-    for (let i = 0; i < 900 && s.phase === 'pour'; i++)
-      stepSalt(s, { hold: true, pressed: false, x: 0 }, DT);
-    expect(s.phase).toBe('last');
+  it('국자에 비친 눈을 못 보면 반쯤 지고, 돌아본 뒤에야 떼면 자꾸 들킨다', () => {
+    const blind = wins(450, (s) => careful(s) || s.mode === 'shine' || s.mode === 'mirror');
+    expect(blind).toBeGreaterThan(5);
+    expect(blind).toBeLessThan(32);
+    expect(play(1, 300, (s) => !eyed(s)).s.caught).toBeGreaterThan(4);
   });
 
-  it('비탈은 정한 것보다 가파르지 않고, 안 누르면 안 쏟아진다', () => {
-    const s = ready();
-    Object.assign(s, { stage: 3, tugs: 3 });
-    for (let i = 0; i < 200; i++) stepSalt(s, { hold: true, pressed: false, x: 0 }, DT);
-    const dx = (SALT.rim * 2) / SALT.cols;
-    for (let i = 1; i < s.heap.length; i++)
-      expect(Math.abs(s.heap[i]! - s.heap[i - 1]!)).toBeLessThan(SALT.steep * dx + 1.5);
-    const before = peak(s);
-    for (let i = 0; i < 60; i++) stepSalt(s, { hold: false, pressed: false, x: 0 }, DT);
-    expect(peak(s)).toBeLessThanOrEqual(before);
-    expect(Math.abs(spout(s))).toBeLessThan(40);
+  it('돌아보기 전에는 언제나 0.6초 넘게 알려 준다', () => {
+    for (let i = 0; i < 20; i++) {
+      const { seen } = play(i, 300, careful);
+      for (const [n, e] of seen.entries()) {
+        if (e === 'watch' || e === 'stare') expect(seen[n - 1]).toBe('hush');
+        if (e === 'mirror') expect(seen[n - 1]).toBe('shine');
+      }
+    }
+    for (const v of VESSELS) expect(v.hush).toBeGreaterThanOrEqual(600);
+  });
+
+  it('들키면 소금이 확 늘고, 뗐다가 다시 눌러야 퍼낸다', () => {
+    const s = startSalt();
+    Object.assign(s, { phase: 'pour', mode: 'watch', modeMs: 1500, lean: 1, t: 300 });
+    const before = s.level;
+    const evs = stepSalt(s, { hold: true, pressed: false }, DT, () => 0.5);
+    expect(evs).toContainEqual({ type: 'caught' });
+    expect(s.level).toBeGreaterThan(before + SALT.scold - 0.01);
+    Object.assign(s, { mode: 'back', modeAt: s.t, modeMs: 9000 });
+    const scooped = s.scooped;
+    for (let i = 0; i < 30; i++) stepSalt(s, { hold: true, pressed: false }, DT, () => 0.5);
+    expect(s.scooped).toBe(scooped);
+    stepSalt(s, { hold: false, pressed: false }, DT, () => 0.5);
+    for (let i = 0; i < 30; i++) stepSalt(s, { hold: true, pressed: false }, DT, () => 0.5);
+    expect(s.scooped).toBeGreaterThan(scooped);
   });
 });

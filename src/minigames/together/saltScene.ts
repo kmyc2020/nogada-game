@@ -1,7 +1,8 @@
 /**
- * 달래와 소금 붓기(M9-76b): 아무리 부어도 "싱겁네". 한 꼬집이 가마니가 되고, 솥 위에 소금산이 선다.
+ * 달래와 소금 붓기(M9-76b): 아무리 부어도 "싱겁네". 달래가 등을 돌린 사이에 퍼내 손님 둘을 살린다.
  * 규칙은 salt.ts, 그림은 saltArt.ts. 지시서는 docs/design/jobs/salt.md
  */
+import { createRng } from '../../core/rng';
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, HERO, type Ctx } from '../../gfx/figure';
 import { BUILD, drawPup } from '../../gfx/pupArt';
@@ -12,84 +13,84 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { ease, words } from '../fair/frame';
 import { createFx } from '../horde/fx';
-import { drawDallae } from './art';
-import { drawGauge, drawKitchen, drawPot, drawSteam, POT } from './fireArt';
-import {
-  colX,
-  peak,
-  progress,
-  pulled,
-  SALT,
-  spout,
-  startSalt,
-  stepSalt,
-  VESSELS,
-  type SaltEvent,
-} from './salt';
+import { drawKitchen, drawPot, drawSteam, POT } from './fireArt';
+import { eyed, SALT, startSalt, stepSalt, VESSELS, type Mode, type SaltEvent } from './salt';
 import {
   drawApron,
+  drawCook,
   drawCrates,
-  drawFloor,
   drawGreens,
   drawGuest,
   drawHeap,
   drawLine,
+  drawNail,
+  drawSight,
   drawStove,
   drawStream,
   drawVessel,
   guestShadow,
+  hillY,
   LIP,
+  NAIL,
   POT_Y,
 } from './saltArt';
 
-export type SaltPlan = Record<string, never>;
+export interface SaltPlan {
+  seed: string;
+  /** 이 그릇부터(0~3). 진 그릇에서 다시 할 때 */
+  from?: number;
+}
 export interface SaltResult {
   ms: number;
-  /** 흘린 소금(되) */
-  lost: number;
+  stage: number;
+  /** 들킨 수와 몰래 퍼낸 소금(되), 살린 손님 */
+  caught: number;
+  scooped: number;
+  saved: number;
   won: boolean;
 }
 const PUP = BUILD.pup.k * 1.35;
-const HER: Point = { x: -138, y: 10 };
+const HER: Point = { x: -138, y: 12 };
+/** 퍼내는 내가 선 곳과, 끝에 소금산 옆으로 비켜선 곳 */
+const ME: Point = { x: 46, y: -152 };
+const ASIDE: Point = { x: 88, y: -172 };
 const GUESTS = [
   { look: { shirt: '#6f8f5a', hat: 'straw' }, x: 122, y: 26 },
   { look: { shirt: '#8a6fb0', hat: 'gat' }, x: 156, y: 14 },
 ] as const;
-/** 마지막 말. who: 누가 하나, ms: 머무는 시간 */
-const LINES = [
-  { who: 'her', ms: 2000 },
-  { who: 'her', ms: 2600 },
-  { who: 'guest', ms: 2200 },
+type Close = { who: 'her' | 'guest' | null; ms: number };
+/** 이긴 뒤의 줄. 셋째 줄에 앞치마를 가져가고, 넷째 줄에 턴다 */
+const WON: readonly Close[] = [
+  { who: 'guest', ms: 2400 },
   { who: 'her', ms: 2400 },
+  { who: 'her', ms: 2600 },
+  { who: 'her', ms: 2600 },
+  { who: null, ms: 1500 },
   { who: 'her', ms: 2300 },
   { who: 'her', ms: 3000 },
-] as const;
-/** 앞치마가 걸리는 줄 */
-const APRON = 4;
-const WIDE_STREAM = [5, 12, 18, 24] as const;
+];
+const [RUN, TAKE, SHAKE, STATUE] = [0, 1, 2, 4] as const;
+const LOST: readonly Close[] = [
+  { who: 'her', ms: 2200 },
+  { who: 'her', ms: 1900 },
+];
 
-export function createSaltScene(_: SaltPlan, ctx: SceneContext<SaltResult>): Scene<SaltResult> {
+export function createSaltScene(plan: SaltPlan, ctx: SceneContext<SaltResult>): Scene<SaltResult> {
   const L = words(ctx.labels);
   const calm = isCalm();
   const fx = createFx();
-  const s = startSalt();
+  const rng = createRng('salt', plan.seed);
+  const s = startSalt(plan.from ?? 0);
   let view: StageView = { width: 360, height: 640 };
   let now = 0;
   let down = false;
-  let hold = false;
-  let want = 0;
-  let mouse = false;
-  let tilt = 0;
   let steam = 0.5;
   let soundAt = 0;
   let shake = { at: -1e9, k: 0 };
   let say: { text: string; until: number; who: 'her' | 0 | 1 } | null = null;
-  let salty: { who: number; at: number } | null = null;
-  let dropped: { dir: 1 | -1; at: number; x: number; y: number } | null = null;
-  let lickAt = -1e9;
-  let lickLost = 0;
-  /** 바닥에 쌓인 소금. 왼쪽과 오른쪽 */
-  const floor = [0, 0];
+  let madAt = -1e9;
+  let lastSaltyAt = -1e9;
+  const faintAt = [-1, -1];
   let line = -1;
   let lineAt = 0;
   let done = false;
@@ -97,29 +98,56 @@ export function createSaltScene(_: SaltPlan, ctx: SceneContext<SaltResult>): Sce
 
   const result = (): SaltResult => ({
     ms: Math.round(s.t),
-    lost: Math.ceil(Math.floor(s.lost) / 1000),
-    won: s.phase === 'end',
+    stage: s.stage,
+    caught: s.caught,
+    scooped: Math.round(s.scooped * 10),
+    saved: SALT.guests - s.fallen,
+    won: s.won,
   });
+  const close = () => (s.won ? WON : LOST);
   const speak = (key: string, ms = 2200, who: 'her' | 0 | 1 = 'her') =>
     (say = { text: L(`say.${key}`), until: now + ms, who });
   const jolt = (k: number) => (shake = { at: now, k });
-  const lip = (): number => LIP[s.stage]!;
-  const surface = (x: number): number => {
-    const i = Math.floor(((x + SALT.rim) / (SALT.rim * 2)) * SALT.cols);
-    return i < 0 || i >= SALT.cols ? 8 : POT_Y + 4 - s.heap[i]!;
-  };
 
   const frame = () => {
     const tall = view.height > view.width;
-    const z = Math.min(view.width / 348, (view.height - 58) / (tall ? 400 : 384), 1.7);
-    const spare = view.height - 58 - 384 * z;
-    return { z, x: view.width / 2, y: 58 + 344 * z + Math.max(0, spare) * 0.42 };
+    const z = Math.min(view.width / 348, (view.height - 66) / (tall ? 360 : 340), 1.7);
+    const spare = view.height - 66 - 340 * z;
+    return { z, x: view.width / 2, y: 66 + 300 * z + Math.max(0, spare) * 0.5 };
   };
   const seen = (p: Point): Point => {
     const f = frame();
     return { x: f.x + p.x * f.z, y: f.y + p.y * f.z };
   };
 
+  function turned(mode: Mode) {
+    switch (mode) {
+      case 'hush':
+        fx.ring('tap', -10);
+        break;
+      case 'watch':
+        fx.ring('zap', -4);
+        jolt(4);
+        break;
+      case 'shine':
+        fx.ring('ice4', 4);
+        break;
+      case 'mirror':
+        fx.ring('ice2', 7);
+        break;
+      case 'stare':
+        fx.ring('thud');
+        jolt(6);
+        speak('stare', SALT.stare - 300);
+        break;
+      case 'chase':
+        fx.ring('dash', 3);
+        fx.ring('good', 4);
+        speak('chase', 2000);
+        break;
+      default:
+    }
+  }
   function hear(e: SaltEvent) {
     switch (e.type) {
       case 'green':
@@ -131,129 +159,113 @@ export function createSaltScene(_: SaltPlan, ctx: SceneContext<SaltResult>): Sce
         fx.ring(e.stage > 1 ? 'thud' : 'pick', -e.stage);
         if (e.stage > 1) jolt(3 + e.stage * 2);
         break;
-      case 'warn':
-        speak(`stop.${s.tugs}`, 1500, e.dir > 0 ? 0 : 1);
-        fx.ring('dash', 4);
+      case 'mode':
+        turned(e.mode);
         break;
-      case 'grab':
-        fx.ring('grab');
-        jolt(7);
-        fx.word(seen({ x: e.dir * 60, y: lip() - 20 }), L('grab'), 28, '#ffc9c9', 0);
+      case 'caught':
+        madAt = now;
+        speak(`caught.${Math.min(3, s.caught)}`, 1800);
+        fx.ring('heavy', 2);
+        fx.ring('splash', -2);
+        jolt(16);
+        fx.word(seen({ x: 0, y: -236 }), L('caught'), 42, '#ff8787', 0);
+        fx.burst(seen({ x: 0, y: hillY(Math.min(1, s.level)) }), '#ffffff', 34, 340, 6);
         break;
-      case 'drop':
-        dropped = { dir: e.dir, at: now, x: spout(s) + e.dir * 40, y: lip() + 24 };
-        fx.ring('dash', -4);
+      case 'phew':
+        fx.word(seen({ x: 92, y: -190 }), L('phew'), 22, '#ffffff', 0);
         break;
-      case 'full':
+      case 'faint': {
+        const i = e.n - 1;
+        const p = GUESTS[i]!;
+        faintAt[i] = now;
+        fx.ring('crack', 2);
+        fx.ring('hurt');
+        jolt(18);
+        fx.cloud(seen({ x: p.x, y: p.y - 20 }), 40);
+        fx.word(seen({ x: 110, y: -60 }), L('faint'), 30, '#ffffff', 0);
+        break;
+      }
+      case 'taste':
         fx.ring('good', e.stage * 2);
         say = null;
         break;
-      case 'taste':
-        fx.ring('reel');
-        break;
       case 'verdict':
-        speak('bland', 2900);
-        fx.ring('tap', -6);
-        break;
-      case 'guest': {
-        const who = e.stage === 1 ? 1 : 0;
-        say = { text: L(`guest.${e.stage}`), until: now + 1600, who };
-        if (e.stage > 0) salty = { who, at: now };
-        fx.ring(e.stage === 2 ? 'hurt' : 'eat', e.stage);
-        if (e.stage === 2) {
-          jolt(6);
-          const p = GUESTS[who];
-          fx.burst(seen({ x: p.x, y: p.y - 34 }), '#ff8787', 16, 220, 5);
-        }
-        break;
-      }
-      case 'summit':
-        fx.ring('great', 4);
-        jolt(12);
-        fx.burst(seen({ x: 0, y: POT_Y - SALT.line }), '#ffffff', 26, 280, 6);
-        speak('shake', 1e9);
-        break;
-      case 'grain':
-        fx.ring('ice4', 6);
-        fx.burst(seen({ x: 0, y: POT_Y - peak(s) }), '#ffffff', 14, 170, 5, true);
+        speak('bland', 1500);
+        fx.ring('bite', -2);
         break;
       case 'end':
         line = 0;
         lineAt = now;
         say = null;
+        fx.ring(s.won ? 'won' : 'lost');
     }
   }
   function update(dt: number, input: InputFrame, at: number) {
     if (done) return;
     now = at;
     fx.tick(now);
-    const f = frame();
     const pressed = input.isDown && !down;
     down = input.isDown;
-    hold = input.isDown;
-    // 마우스는 가리킨 곳으로, 손가락은 아무 데서나 민 만큼
-    if (input.moveDx !== 0 && input.dragDx === 0) mouse = true;
-    if (mouse && input.moveDx !== 0) want = (input.x - f.x) / f.z;
-    else if (!mouse) want += input.moveDx / f.z;
-    want += (input.axis * 190 * dt) / 1000;
-    want = Math.max(-SALT.reach, Math.min(SALT.reach, want));
     if (now > 300 && s.phase === 'greens' && !say) speak('start', 1e9);
-    const before = s.lost;
-    for (const e of stepSalt(s, { hold, pressed, x: want }, dt)) hear(e);
-    floor[spout(s) < 0 ? 0 : 1]! += s.lost - before;
+    const had = s.scooped;
+    for (const e of stepSalt(s, { hold: down, pressed }, dt, rng.next)) hear(e);
     while (toss[0] && now - toss[0].at > 360) {
       const { n } = toss.shift()!;
       fx.ring('splash', n);
       fx.burst(seen({ x: -90 + n * 44, y: POT_Y }), '#d8f5a2', 9, 170, 5);
     }
-    tilt += ((s.pouring || s.phase === 'last' ? 1 : 0) - tilt) * Math.min(1, dt / 90);
-    const cover = Math.min(1, peak(s) / 30);
-    steam += (0.75 * (1 - cover) - steam) * Math.min(1, dt / 500);
-    if (s.pouring) pourFx();
-    if (s.phase === 'taste') {
-      const age = s.t - s.tasteAt;
-      if (age >= 900 && age - dt < 900) fx.ring('bite', -2);
+    steam += (0.7 * (1 - Math.min(1, s.level * 1.6)) - steam) * Math.min(1, dt / 500);
+    if (s.phase === 'pour' && now > soundAt) {
+      if (s.scooped > had) {
+        // 오래 퍼낼수록 빨라지고 소리가 오른다
+        soundAt = now + 170 - Math.min(1, s.streak / SALT.rush) * 90;
+        fx.ring('pick', Math.round(Math.min(12, s.streak / 150)));
+        fx.burst(seen({ x: 18, y: hillY(s.level) }), '#ffffff', 5, 150, 4);
+      } else if (s.mode === 'back') {
+        soundAt = now + 300;
+        fx.ring('knock', -8);
+      }
     }
-    if (dropped && now - dropped.at > 420 && now - dropped.at - dt <= 420) {
-      fx.ring('thud');
-      jolt(5);
-      fx.cloud(seen({ x: dropped.x, y: 16 }), 26);
+    if (s.level > 0.8 && now - lastSaltyAt > 3200 && s.phase === 'pour') {
+      lastSaltyAt = now;
+      const who = s.fallen > 0 ? 1 : ((s.caught % 2) as 0 | 1);
+      if (!say || now > say.until) speak(`plead.${who}`, 1300, who);
     }
-    if (line >= 0) ending(pressed);
-  }
-  function pourFx() {
-    const x = spout(s);
-    const y = surface(x);
-    if (s.stage === 3 && !calm) shake = { at: now, k: 1.6 };
-    if (now > soundAt) {
-      soundAt = now + 110 - s.stage * 14;
-      fx.ring('tap', 8 - s.stage * 3 + ((now / 50) % 3));
-      fx.burst(seen({ x, y }), '#ffffff', 2 + s.stage * 2, 80 + s.stage * 25, 3);
-    }
-    if (s.lost - lickLost > 420 && now - lickAt > 2600) {
-      lickLost = s.lost;
-      lickAt = now;
-      fx.ring('nibble', 5);
-      fx.word(seen({ x: 84, y: 2 }), L('pup'), 20, '#ffffff', 0);
+    if (line >= 0) {
+      s.lean = Math.max(0, s.lean - dt / 200);
+      ending(pressed);
     }
   }
   function ending(skip: boolean) {
     const age = now - lineAt;
-    if (age <= LINES[line]!.ms && !(skip && age > 450)) return;
-    if (line === LINES.length - 1) {
+    if (s.won && line === SHAKE && age < 1000) {
+      // 앞치마에 모인 소금이 도로 쏟아진다
+      s.level = Math.min(1.05, s.level + 0.02);
+      if (now > soundAt) {
+        soundAt = now + 60;
+        fx.ring('tap', 6);
+        fx.burst(seen({ x: 0, y: hillY(s.level) }), '#ffffff', 8, 200, 5);
+      }
+    }
+    if (age <= close()[line]!.ms && !(skip && age > 500)) return;
+    if (line === close().length - 1) {
       done = true;
       ctx.finish(result());
       return;
     }
     line++;
     lineAt = now;
-    if (line === 1) fx.ring('bell');
-    else if (line === 2) {
-      fx.ring('crack');
-      for (const p of GUESTS) fx.cloud(seen({ x: p.x, y: p.y - 20 }), 26);
-    } else if (line === APRON) fx.ring('knock', 3);
-    else fx.ring('tap', line);
-    if (line === LINES.length - 1) fx.ring('won');
+    if (!s.won) fx.ring('bite', -2);
+    else if (line === TAKE) fx.ring('grab');
+    else if (line === SHAKE) {
+      fx.ring('blast', -2);
+      jolt(14);
+    } else if (line === STATUE) {
+      s.level = 1.05;
+      fx.ring('crack', 2);
+      jolt(8);
+      fx.cloud(seen(ASIDE), 44);
+    } else fx.ring('tap', line);
   }
 
   // ── 그리기 ──────────────────────────────────────
@@ -277,38 +289,26 @@ export function createSaltScene(_: SaltPlan, ctx: SceneContext<SaltResult>): Sce
   }
   function inside(g: Ctx, half: number, up: number, low: number) {
     drawKitchen(g, half, up, low, 0.45);
-    drawApron(
-      g,
-      line < APRON ? 0 : line > APRON ? 1 : ease(Math.min(1, (now - lineAt) / 400)),
-      now,
-    );
-    const shown = s.phase === 'pour' || s.phase === 'last';
-    const at = { x: shown ? spout(s) : s.x * 0.4, y: lip() };
-    // 쏟아지는 소금에 얼굴이 가리지 않게 한 걸음 옆에
-    const me = { x: at.x + (shown && s.stage > 0 ? 26 : 0), y: at.y };
-    drawCrates(g, me.x, me.y + 62);
-    hero(g, me, shown);
+    drawNail(g);
+    const pour = s.phase === 'pour';
+    const mad = now - madAt < 1300;
+    const me = stand();
+    drawCrates(g, me.x, me.y + 20);
+    hero(g);
     drawStove(g, now);
     g.save();
     g.translate(0, POT_Y - POT.y);
-    drawPot(g, { meat: 0, boil: 0.7 * (1 - Math.min(1, peak(s) / 20)), lid: null, now, calm });
+    drawPot(g, { meat: 0, boil: 0.7 * (1 - Math.min(1, s.level * 2)), lid: null, now, calm });
     drawSteam(g, steam, now);
     g.restore();
     drawGreens(g, s.greens - toss.length, now);
-    drawHeap(g, s.heap);
-    if (s.stage === 3 && s.phase === 'pour') drawLine(g, progress(s) > 0.8);
-    if (s.pouring) drawStream(g, at.x, at.y, surface(at.x), WIDE_STREAM[s.stage]!, now);
-    if (shown) {
-      g.save();
-      g.translate(at.x, at.y);
-      drawVessel(g, s.stage, tilt);
-      g.restore();
-    }
-    if (s.grainAt >= 0 && s.phase === 'last') {
-      const k = (s.t - s.grainAt) / SALT.fall;
-      const y = at.y + (POT_Y - peak(s) - at.y) * k * k;
-      for (const r of [9, 4])
-        disc(g, at.x * (1 - k), y, r, r > 5 ? 'rgba(255,255,255,0.4)' : '#fff');
+    if (s.phase !== 'greens') drawHeap(g, s.level);
+    if (pour) drawLine(g, s.level > 0.72 && now % 300 < 190);
+    if (pour) vessel(g, mad);
+    if (pour && eyed(s)) {
+      const from =
+        s.mode === 'mirror' ? { x: HER.x + 42, y: HER.y - 102 } : { x: HER.x + 12, y: HER.y - 54 };
+      drawSight(g, from.x, from.y, mad);
     }
     for (const m of toss) {
       const k = (now - m.at) / 360;
@@ -317,151 +317,213 @@ export function createSaltScene(_: SaltPlan, ctx: SceneContext<SaltResult>): Sce
       g.textBaseline = 'middle';
       g.fillText('🌿', (-90 + m.n * 44) * k, -150 + (POT_Y + 150) * k - Math.sin(k * Math.PI) * 50);
     }
-    if (s.stage < 3 && s.phase === 'pour') drawGauge(g, progress(s), true);
-    drawFloor(g, floor);
-    dallae(g);
-    for (const i of [1, 0] as const) guest(g, i, at);
-    dog(g);
+    cook(g, half, mad);
+    for (const i of [1, 0] as const) guest(g, i, half);
+    dog(g, half);
+    apron(g);
   }
-  function hero(g: Ctx, at: Point, shown: boolean) {
+  function stand(): Point {
+    if (!s.won || line < SHAKE) return ME;
+    const k = line > SHAKE ? 1 : ease(Math.min(1, (now - lineAt) / 500));
+    return { x: ME.x + (ASIDE.x - ME.x) * k, y: ME.y + (ASIDE.y - ME.y) * k };
+  }
+  function vessel(g: Ctx, mad: boolean) {
+    const hide = ease(s.lean);
+    if (s.lean < 0.5) drawStream(g, 4, LIP, hillY(s.level) + 2, 5 + s.stage * 4, now);
     g.save();
-    g.translate(at.x, at.y + 42);
-    g.scale(1.35, 1.35);
-    // 그릇을 받쳐 든 두 팔
-    if (shown) {
-      g.strokeStyle = HERO.shirt;
-      g.lineWidth = 5;
-      g.lineCap = 'round';
-      g.beginPath();
+    g.translate(4 + hide * 84, LIP + hide * 10);
+    g.rotate(hide * 0.9);
+    drawVessel(g, s.stage, 1 - hide);
+    g.restore();
+    if (!mad) return;
+    // 달래가 직접 들이붓는 한 바가지
+    const k = Math.min(1, (now - madAt) / 500);
+    if (k < 1) drawStream(g, -34, -250, hillY(s.level), 34, now);
+    g.save();
+    g.translate(-34, -250 - k * 20);
+    g.scale(-1.5, 1.5);
+    drawVessel(g, 1, 1);
+    g.restore();
+  }
+  function hero(g: Ctx) {
+    const lean = ease(s.lean);
+    const statue = s.won && line >= STATUE;
+    g.save();
+    const me = stand();
+    g.translate(me.x - lean * 10, me.y + lean * 8);
+    g.rotate(-lean * 0.35);
+    g.scale(1.5, 1.5);
+    if (statue) {
+      g.scale(0.8, 0.8);
+      drawGuest(g, HERO, { face: -1, step: 0, salty: false, statue: true, now });
+      g.restore();
+      return;
+    }
+    const scoop = Math.sin(now / 60);
+    g.strokeStyle = HERO.shirt;
+    g.lineWidth = 5;
+    g.lineCap = 'round';
+    g.beginPath();
+    if (s.phase === 'pour') {
       for (const k of [-1, 1]) {
         g.moveTo(k * 8, -2);
-        g.lineTo(s.stage === 0 ? k * 4 : k * 9 - 16, -32);
+        if (lean > 0.5) g.lineTo(-20 + k * 3, 6 + scoop * 7);
+        else g.lineTo(-18 + k * 7, -30);
       }
       g.stroke();
     }
-    drawFigure(g, HERO, { look: 0, blink: now % 3100 < 120 });
+    drawFigure(g, HERO, { look: lean > 0.5 ? -1 : -0.5, blink: now % 3100 < 120 });
+    // 퍼낸 소금은 앞치마 속으로. 배가 불러 온다
+    if (!(s.won && line >= TAKE)) {
+      const fat = Math.min(1, s.scooped / 3.2);
+      g.fillStyle = '#3a2718';
+      g.beginPath();
+      g.ellipse(-1, 3, 8 + fat * 9, 7.5 + fat * 6, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#4f8fb5';
+      g.beginPath();
+      g.ellipse(-1, 3, 6.6 + fat * 9, 6.2 + fat * 6, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    if (s.phase === 'pour' && lean > 0.5) {
+      disc(g, -21, 8 + scoop * 7, 7, '#3a2718');
+      disc(g, -21, 8 + scoop * 7, 5.4, '#ffffff');
+    }
+    if (eyed(s) && s.phase === 'pour' && !calm) {
+      // 시치미 떼는 땀방울
+      disc(g, 11, -14 + ((now / 50) % 12), 2.2, '#a5d8ff');
+    }
     g.restore();
   }
-  function dallae(g: Ctx) {
-    const age = s.phase === 'taste' ? s.t - s.tasteAt : line === 0 ? now - lineAt : -1;
-    const near = age < 0 ? 0 : Math.min(1, age / 260) * Math.min(1, Math.max(0, 3.2 - age / 400));
+  function cook(g: Ctx, half: number, mad: boolean) {
+    const age = s.t - s.modeAt;
+    let x = HER.x;
+    let mode: Mode = s.mode;
+    if (s.phase !== 'pour') {
+      mode = s.phase === 'greens' ? 'back' : 'watch';
+    } else if (mode === 'chase') {
+      const out = Math.min(1, age / 600) * Math.min(1, Math.max(0, (SALT.chase - age) / 600));
+      x = HER.x - out * (half - 60);
+      mode = 'watch';
+    }
     g.save();
-    g.translate(HER.x + near * 16, HER.y);
-    drawDallae(g, now, {
-      face: 1,
-      moving: near > 0 && near < 1,
-      ready: false,
-      hit: age >= 0 ? Math.min(1, age / 700) : 1,
-    });
+    g.translate(x, HER.y);
+    drawCook(g, { mode, age, now, mad, calm });
     g.restore();
+    if (s.phase === 'pour' && s.mode === 'hush')
+      textAt(g, '?', x, HER.y - 96, 34 + Math.min(1, age / 150) * 8, '#ffe066');
   }
-  function guest(g: Ctx, i: 0 | 1, at: Point) {
+  function guest(g: Ctx, i: 0 | 1, half: number) {
     const home = GUESTS[i];
-    const statue = line >= 2;
-    const hot = salty?.who === i && (now - salty.at < 2600 || s.stage === 3);
-    let p: Point = { x: home.x, y: home.y };
+    const fell = faintAt[i]! >= 0;
+    const hot = s.level > 0.55;
+    let { x, y } = home as Point;
     let face = -1;
     let step = 0;
-    let turn = 0;
-    const dir = i === 0 ? 1 : -1;
-    if (s.tug?.dir === dir) {
-      const age = s.t - s.tug.at;
-      const from = dir > 0 ? home.x : -96;
-      const on = { x: at.x + dir * 40, y: at.y + 24 };
-      face = -dir;
-      if (age < SALT.warn) {
-        const k = age / SALT.warn;
-        const run = Math.min(1, k / 0.6);
-        const jump = Math.max(0, (k - 0.6) / 0.4);
-        p = { x: home.x + (from - home.x) * run, y: home.y };
-        step = jump > 0 ? 0 : Math.sin(now / 50);
-        p.x += (on.x - p.x) * jump;
-        p.y += (on.y - p.y) * ease(jump);
-      } else {
-        p = on;
-        step = Math.sin(now / 55);
-        turn = dir * (-0.35 + Math.sin(now / 110) * 0.14);
-      }
-    } else if (dropped?.dir === dir && now - dropped.at < 1300) {
-      const age = now - dropped.at;
-      const k = Math.min(1, age / 420);
-      const back = Math.max(0, (age - 620) / 680);
-      p = { x: dropped.x + dir * 20 * k, y: dropped.y + (home.y - dropped.y) * k * k };
-      p.x += (home.x - p.x) * back;
-      turn = back > 0 ? 0 : dir * k * 1.5;
-      step = back > 0 ? Math.sin(now / 50) : 0;
-    } else if (hot && !statue && !calm) p.y -= Math.abs(Math.sin(now / 90)) * 5;
+    if (s.won && line >= RUN && !fell) {
+      const k = line > RUN ? 1 : Math.max(0, (now - lineAt - 1100) / 1100);
+      x += k * (half - 60);
+      if (k > 0) [face, step] = [1, Math.sin(now / 45)];
+      if (k >= 1) return;
+    } else if (s.level > 0.8 && !fell && !calm) y -= Math.abs(Math.sin(now / 80 + i)) * 6;
     g.save();
-    g.translate(p.x, p.y);
-    if (p.y > 0) guestShadow(g);
-    g.translate(0, -18);
-    g.rotate(turn);
-    drawGuest(g, home.look, { face, step, salty: !!hot, statue, now });
+    g.translate(x, y);
+    guestShadow(g);
+    if (fell) {
+      const k = Math.min(1, (now - faintAt[i]!) / 420);
+      g.translate(0, -18 + k * 10);
+      g.rotate((i ? 1 : -1) * k * k * 1.45);
+    } else g.translate(0, -18);
+    drawGuest(g, home.look, { face, step, salty: hot, statue: fell, now });
     g.restore();
   }
-  function dog(g: Ctx) {
-    const lick = now - lickAt < 1500;
-    drawPup(g, 'pup', 88, 34, now, {
-      face: lick && Math.sin(now / 70) > 0 ? 1 : -1,
-      sit: !lick,
-      moving: lick,
-      k: PUP,
-    });
+  function dog(g: Ctx, half: number) {
+    const age = s.t - s.modeAt;
+    if (s.phase !== 'pour' || s.mode !== 'chase') {
+      drawPup(g, 'pup', 88, 34, now, { face: -1, sit: true, k: PUP });
+      return;
+    }
+    // 국자를 물고 달아난다
+    const k = Math.min(1, age / 700);
+    const back = Math.max(0, (age - SALT.chase + 700) / 700);
+    const far = -half - 20;
+    const x = back > 0 ? far + (88 - far) * back : 88 + (far - 88) * k;
+    drawPup(g, 'pup', x, 34, now, { face: back > 0 ? 1 : -1, moving: true, k: PUP });
+  }
+  function apron(g: Ctx) {
+    if (!s.won || line < TAKE) return;
+    const k = ease(Math.min(1, (now - lineAt) / 500));
+    const held = { x: -10, y: -268 };
+    if (line === TAKE) drawApron(g, ME.x + (held.x - ME.x) * k, ME.y + (held.y - ME.y) * k, 0);
+    else if (line === SHAKE) {
+      if (now - lineAt < 1000) drawStream(g, 0, held.y + 50, hillY(s.level), 46, now);
+      drawApron(g, held.x, held.y, calm ? 0 : Math.sin(now / 45) * 0.3);
+    } else {
+      const q = line === SHAKE + 1 ? k : 1;
+      drawApron(
+        g,
+        held.x + (NAIL.x - held.x) * q,
+        held.y + (NAIL.y - held.y) * q,
+        Math.sin(now / 260) * 0.04,
+      );
+    }
   }
   function bubble(g: Ctx) {
-    const area = { x: 0, y: 54, w: view.width, h: view.height - 60 };
+    const area = { x: 0, y: 66, w: view.width, h: view.height - 72 };
     const over = (p: Point, text: string) => {
       const q = seen(p);
       drawBubble(g, text, q.x, q.y, area);
     };
-    const her = { x: HER.x, y: HER.y - 66 };
+    const her = { x: HER.x, y: HER.y - 92 };
     if (line >= 0) {
-      const who = LINES[line]!.who;
-      over(who === 'her' ? her : { x: GUESTS[0].x, y: -28 }, L(`close.${line}`));
+      const { who } = close()[line]!;
+      if (who === null) return;
+      if (who === 'guest' && now - lineAt > 1900) return;
+      const key = `${s.won ? 'won' : 'lost'}.${line}`;
+      over(who === 'her' ? her : { x: 130, y: -36 }, L(key));
       return;
     }
-    const age = s.t - s.tasteAt;
-    if (s.phase === 'taste' && age > 750 && age < SALT.verdict) return over(her, '…');
+    if (s.phase === 'taste' && s.t - s.tasteAt < SALT.verdict) return over(her, '…');
     if (!say || now > say.until) return;
+    // 치켜든 국자를 가리지 않는다
+    if (say.who === 'her' && (s.mode === 'shine' || s.mode === 'mirror')) return;
     if (say.who === 'her') return over(her, say.text);
     const p = GUESTS[say.who];
     over({ x: p.x, y: p.y - 54 }, say.text);
   }
   function hud(g: Ctx) {
     if (line >= 0) return;
-    const pull = pulled(s);
     const [key, color] =
       s.phase === 'greens'
         ? (['greens', '#d8f5a2'] as const)
         : s.phase === 'taste'
           ? (['taste', '#ffe066'] as const)
-          : s.phase === 'last'
-            ? (['last', '#ffe066'] as const)
-            : s.tug
-              ? ([s.tug.dir > 0 ? 'left' : 'right', '#ffc9c9'] as const)
-              : Math.abs(spout(s)) > SALT.rim
-                ? (['out', '#ff8787'] as const)
-                : ([`do.${s.stage}`, '#ffffff'] as const);
+          : s.slapped && eyed(s)
+            ? (['slap', '#ff8787'] as const)
+            : eyed(s)
+              ? ([s.mode === 'mirror' ? 'mirror' : 'watch', '#ff8787'] as const)
+              : s.mode === 'hush' || s.mode === 'shine'
+                ? ([s.mode, '#ffe066'] as const)
+                : s.mode === 'chase'
+                  ? (['chase', '#8ce99a'] as const)
+                  : (['back', '#8ce99a'] as const);
     const mid = view.width / 2;
-    g.fillStyle = 'rgba(43,29,20,0.88)';
+    g.fillStyle = 'rgba(43,29,20,0.9)';
     g.beginPath();
-    g.roundRect(mid - 158, 8, 316, 42, 16);
+    g.roundRect(mid - 158, 6, 316, 56, 16);
     g.fill();
-    textAt(
-      g,
-      L(key, { n: s.greens, of: SALT.greens, k: Math.round(progress(s) * 100) }),
-      mid,
-      30,
-      18,
-      color,
-      false,
-    );
-    if (pull === 0 && !s.tug) return;
-    // 버틸 쪽을 가리키는 화살표
-    const dir = s.tug!.dir;
-    const p = seen({ x: spout(s) - dir * 62, y: lip() - 20 });
-    const sway = calm ? 0 : Math.sin(now / 90) * 6;
-    textAt(g, dir > 0 ? '◀' : '▶', p.x - dir * sway, p.y, 40, '#ffe066');
+    textAt(g, L(key, { n: s.greens, of: SALT.greens }), mid, 24, 18, color, false);
+    // 이 그릇을 얼마나 더 버티면 되나
+    const k = s.phase === 'pour' ? Math.max(0, s.left / VESSELS[s.stage]!.ms) : 1;
+    textAt(g, L(`left.${s.stage}`), mid - 76, 47, 13, '#f1e3cd', false);
+    g.fillStyle = '#5b4636';
+    g.beginPath();
+    g.roundRect(mid - 6, 42, 150, 10, 5);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.roundRect(mid - 6, 42, Math.max(6, 150 * k), 10, 5);
+    g.fill();
   }
 
   return {
@@ -471,17 +533,12 @@ export function createSaltScene(_: SaltPlan, ctx: SceneContext<SaltResult>): Sce
     inspect: () => ({
       ...result(),
       phase: line >= 0 ? 'told' : s.phase,
-      stage: s.stage,
+      mode: s.mode,
+      level: s.level,
+      lean: s.lean,
       greens: s.greens,
-      x: s.x,
-      spout: spout(s),
-      poured: s.poured,
-      peak: peak(s),
-      tug: s.tug?.dir ?? 0,
-      pull: pulled(s),
+      left: s.left,
       line,
-      vessel: VESSELS[s.stage]!.id,
-      edge: colX(0),
     }),
   };
 }
