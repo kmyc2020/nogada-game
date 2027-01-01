@@ -1,4 +1,4 @@
-/** 달래와 함께하는 일의 글(M9-76). 지금은 씨름꾼 쫓아내기 첫 판 */
+/** 달래와 함께하는 일의 글(M9-76). 씨름꾼 쫓아내기와 불 지피기 첫 판 */
 export const brawlText = {
   title: '달래와 씨름꾼 쫓아내기',
   help: '클릭으로 치기 · 마우스로 날릴 쪽 겨누기 · 방향키로 걷기 · Shift로 구르기',
@@ -49,6 +49,44 @@ export const brawlText = {
     `${sec}초 · 가장 길게 주고받기 ${best}번 · 넘어짐 ${falls}번`,
   parts: ['처음부터', '맏형부터'],
   again: '설명부터 다시',
+  home: '게임으로',
+  note: '맛보기예요. 저장되지 않아요.',
+} as const;
+
+export const fireText = {
+  title: '달래와 불 지피기',
+  help: '마우스나 Space를 꾹 누르면 불이 커지고, 떼면 작아져요',
+  labels: {
+    meat: '눌러서 고기 넣기 {n} / {of}',
+    small: '불이 작아요. 꾹!',
+    good: '보글보글 딱 좋아요',
+    big: '너무 커요. 손 떼요!',
+    wind: '바람! 꾹 누르고 버텨요',
+    log: '장작이 와요! 손 떼요',
+    blast: '힘껏! 꾹—',
+    gust: '휘이잉!',
+    drop: '툭!',
+    spill: '푸쉬이—',
+    pop: '펑!',
+    'say.start': '고기는 됐고, 이제 불이네요. 부채질 해 봤어요?',
+    'say.first': '오, 끓어요!',
+    'say.gust': '문! 누가 문 좀!',
+    'say.log': '얘 좀 말려요!',
+    'say.spill': '국이 도망가요!',
+    'say.nose': '쉿, 창밖에 누구….',
+    'say.ready': '다 됐다! 이제 온 동네가 알게, 힘껏!',
+    'close.1': '이 연기 보여요? 이거 간판이에요.',
+    'close.2': '돈 안 드는 간판.',
+    'close.3': '…여기, 국 돼요?',
+    'close.4': '둘이요? 앉아요. 딴 데 보기 전에 얼른!',
+  } as Record<string, string>,
+  done: '국이 다 끓었다!',
+  stopped: '여기까지',
+  after: '굴뚝에 연기가 오르고, 저녁 손님 둘이 찾아왔어요.',
+  score: (sec: number, spills: number) =>
+    `${sec}초 · ${spills ? `국이 ${spills}번 넘침` : '한 번도 안 넘침'}`,
+  again: '다시 끓이기',
+  how: '설명부터 다시',
   home: '게임으로',
   note: '맛보기예요. 저장되지 않아요.',
 } as const;
